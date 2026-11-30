@@ -195,6 +195,7 @@ docker compose restart proxy</code></pre>
 <section class="card docs" id="adm-ops">
   <h2>Operations</h2>
   <ul>
+    <li><strong>Upload size</strong>: nginx allows 100 MB per request (Analysis, Import History) and 210 MB for a backup upload. The largest single Analysis / Import History file is <code>UPLOAD_MAX_MB</code> in <code>.env</code> (default 25 MB, maximum 90), then <code>docker compose up -d</code>. A bare nginx <strong>413</strong> page means the proxy still runs an old configuration: <code>docker compose restart proxy</code>.</li>
     <li><strong><a href="/admin/backup">Backup</a></strong>: create, download, upload, delete, restore (writes a safety copy first), and a daily/weekly schedule (UTC, number kept). Files are AES-256-GCM encrypted with a key from <code>BACKUP_PASSPHRASE</code> (else <code>SECRET_KEY</code>): <strong>store it separately</strong>, a backup cannot be read without it. They live in <code>backups/</code> next to <code>docker-compose.yml</code>; copy them off the host regularly.</li>
     <li><strong>Settings</strong> switch features: time in lieu, signature on submission, amounts visible to employees, on-call rotation, cut-off day.</li>
     <li><strong>Logs</strong>: <code>docker compose logs -f app proxy</code>. <strong>Health</strong>: <code>GET /healthz</code>.</li>

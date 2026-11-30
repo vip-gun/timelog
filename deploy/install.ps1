@@ -108,6 +108,8 @@ if ($OpenFirewall) {
 if (-not $NoStart) {
   Say "Starting Timelog $Version"
   Run-Docker compose up -d --no-build --pull never
+  # nginx renders its configuration from the bind-mounted template only at start: restart it so an upgraded template applies
+  Run-Docker compose restart proxy
   Write-Host -NoNewline "Waiting for the services to become healthy"
   for ($i = 0; $i -lt 60; $i++) {
     $app = (& docker compose ps app --format '{{.Status}}') -join ""

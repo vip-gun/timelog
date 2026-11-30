@@ -268,3 +268,18 @@ def test_managers_are_bundled_with_the_experts(browser, db, users):
     officers = page.split('id="pane-officers"')[1]
     assert "Bob Test" in experts and "Manager Test" in experts and "Alice Test" not in experts
     assert "Alice Test" in officers and "Manager Test" not in officers
+
+
+def test_upload_size_limit_is_configurable(monkeypatch):
+    from timelog import history_import
+    from timelog.config import upload_max_mb
+    monkeypatch.delenv("UPLOAD_MAX_MB", raising=False)
+    assert upload_max_mb() == 25 and ooh.max_bytes() == 25 * 1024 * 1024 == history_import.max_bytes()
+    with pytest.raises(ooh.OohError, match="too large"):
+        ooh.parse_file(b"x" * (ooh.max_bytes() + 1), "x.xlsx")
+    monkeypatch.setenv("UPLOAD_MAX_MB", "7")
+    assert upload_max_mb() == 7 and ooh.max_bytes() == 7 * 1024 * 1024
+    monkeypatch.setenv("UPLOAD_MAX_MB", "5000")
+    assert upload_max_mb() == 90                              # capped below nginx's 100 MB request limit
+    monkeypatch.setenv("UPLOAD_MAX_MB", "oops")
+    assert upload_max_mb() == 25

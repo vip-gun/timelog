@@ -26,14 +26,13 @@ from sqlalchemy.orm import Session
 
 from . import calc, teams as team_utils
 from .calendar_utils import day_type, holiday_set
-from .config import Settings
+from .config import Settings, upload_max_mb
 from .models import (
     APPROVED, HOLIDAY, KIND_ONCALL, KIND_OVERTIME, PAID, SATURDAY, SUNDAY, TIL, WEEKDAY, OnCallDay,
     OvertimeEntry, PayrollRun, PayrollRunItem, Sheet, User, utcnow,
 )
 from .workflow import audit, grade_of
 
-MAX_BYTES = 15 * 1024 * 1024
 FIRST_DAY_COL, DAY_COLS = 4, 31
 IMPORT_NOTE = "Imported from a Finance workbook (history)"
 NIGHT_COLS = {WEEKDAY: 40, SATURDAY: 41, SUNDAY: 42, HOLIDAY: 43}   # AN..AQ
@@ -42,6 +41,11 @@ CREDIT_COLS = (44, 50)                                             # AR / AX
 
 class ImportError_(Exception):
     pass
+
+
+def max_bytes() -> int:
+    """Largest accepted workbook (`UPLOAD_MAX_MB`, default 25 MB)."""
+    return upload_max_mb() * 1024 * 1024
 
 
 @dataclass
@@ -91,8 +95,8 @@ def _date(v) -> Optional[dt.date]:
 
 
 def _open(data: bytes):
-    if len(data) > MAX_BYTES:
-        raise ImportError_(f"File too large (max {MAX_BYTES // (1024 * 1024)} MB).")
+    if len(data) > max_bytes():
+        raise ImportError_(f"File too large (max {max_bytes() // (1024 * 1024)} MB).")
     try:
         return load_workbook(io.BytesIO(data), data_only=True)
     except Exception as exc:

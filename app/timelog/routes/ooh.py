@@ -121,7 +121,7 @@ async def analyse(request: Request, file: UploadFile = File(...), biz_start: int
                   db: Session = Depends(get_db)):
     _allowed(db, me)
     try:
-        parsed = ooh.parse_file(await file.read(ooh.MAX_BYTES + 1), file.filename or "")
+        parsed = ooh.parse_file(await file.read(ooh.max_bytes() + 1), file.filename or "")
         panes, unmatched = _panes(db, parsed, biz_start, biz_end)
     except ooh.OohError as exc:
         return _page(request, db, me, error=str(exc), biz_start=biz_start, biz_end=biz_end)

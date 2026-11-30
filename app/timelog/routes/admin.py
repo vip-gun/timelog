@@ -710,7 +710,7 @@ async def import_history(request: Request, oncall_file: List[UploadFile] = File(
                 if not upload.filename:
                     continue
                 try:
-                    recs, warn = parse(await upload.read(history.MAX_BYTES + 1))
+                    recs, warn = parse(await upload.read(history.max_bytes() + 1))
                 except history.ImportError_ as exc:
                     raise history.ImportError_(f"{upload.filename}: {exc}") from exc
                 bucket += recs

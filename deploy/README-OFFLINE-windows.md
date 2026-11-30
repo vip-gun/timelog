@@ -51,6 +51,7 @@ come back after a reboot (`restart: unless-stopped`).
 ## Troubleshooting
 | Symptom | Check |
 |---|---|
+| `413 Request Entity Too Large` (nginx page) on an upload | Run `docker compose restart proxy` in the install directory: nginx reads its configuration only at start. Packages before 2.0.2 did not restart it on upgrade; newer ones do. nginx allows 100 MB per request (Analysis, Import History) and 210 MB for a backup upload; the largest single Analysis / Import History file is `UPLOAD_MAX_MB` in `.env` (25 MB by default), then `docker compose up -d` |
 | "Docker is in 'windows' containers mode" | Switch to Linux containers (Docker Desktop) or use Docker Engine in WSL 2 |
 | Script blocked | Run it with `powershell -ExecutionPolicy Bypass -File .\install.ps1 ...` |
 | Cannot reach the site from other machines | Windows Firewall: `-OpenFirewall`, or allow TCP 80/443; with WSL 2 check the port forwarding to the WSL network |

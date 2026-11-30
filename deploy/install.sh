@@ -127,6 +127,9 @@ fi
 if [ "$START" = 1 ]; then
   say "Starting Timelog $VERSION"
   docker compose up -d --no-build --pull never
+  # nginx renders its configuration from the bind-mounted template only at start: an upgrade that changes the template
+  # (upload limits, headers...) is not applied by `up -d` because the proxy container itself is unchanged
+  docker compose restart proxy
   printf "Waiting for the services to become healthy"
   i=0
   while [ $i -lt 60 ]; do

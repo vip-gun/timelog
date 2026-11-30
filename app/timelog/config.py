@@ -172,3 +172,13 @@ def set_settings(s: Settings) -> None:
     """Used by tests to inject settings."""
     global _settings
     _settings = s
+
+
+def upload_max_mb() -> int:
+    """Largest file (MB) accepted by Analysis (ServiceNow export) and Import History (each workbook): `UPLOAD_MAX_MB`,
+    default 25, 1-90 (nginx allows 100 MB per request). Read from the environment on each call; needs no other setting."""
+    try:
+        value = int(os.environ.get("UPLOAD_MAX_MB", "25"))
+    except ValueError:
+        value = 25
+    return min(90, max(1, value))

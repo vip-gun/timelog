@@ -16,9 +16,9 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 
+from .config import upload_max_mb
 from .models import HOLIDAY, SATURDAY, SUNDAY, WEEKDAY
 
-MAX_BYTES = 10 * 1024 * 1024
 MAX_ROWS = 50000
 TYPES = (WEEKDAY, SATURDAY, SUNDAY, HOLIDAY)
 TYPE_LABELS = {WEEKDAY: "Business day", SATURDAY: "Saturday", SUNDAY: "Sunday", HOLIDAY: "Public holiday"}
@@ -35,6 +35,11 @@ MAX_ITEMS_SHOWN = 500
 
 class OohError(Exception):
     pass
+
+
+def max_bytes() -> int:
+    """Largest accepted file (`UPLOAD_MAX_MB`, default 25 MB)."""
+    return upload_max_mb() * 1024 * 1024
 
 
 @dataclass
@@ -131,8 +136,8 @@ def _as_datetime(v) -> Optional[dt.datetime]:
 
 
 def _rows_from_file(data: bytes, filename: str) -> List[List]:
-    if len(data) > MAX_BYTES:
-        raise OohError(f"File too large (max {MAX_BYTES // (1024 * 1024)} MB).")
+    if len(data) > max_bytes():
+        raise OohError(f"File too large (max {max_bytes() // (1024 * 1024)} MB).")
     if not data:
         raise OohError("The file is empty.")
     if data[:2] == b"PK":                       # .xlsx is a zip container

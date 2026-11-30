@@ -64,6 +64,7 @@ Start at boot: Docker is enabled as a service and the containers have `restart: 
 ## Troubleshooting
 | Symptom | Check |
 |---|---|
+| `413 Request Entity Too Large` (nginx page) on an upload | Run `docker compose restart proxy` in the install directory: nginx reads its configuration only at start. Packages before 2.0.2 did not restart it on upgrade; newer ones do. nginx allows 100 MB per request (Analysis, Import History) and 210 MB for a backup upload; the largest single Analysis / Import History file is `UPLOAD_MAX_MB` in `.env` (25 MB by default), then `docker compose up -d` |
 | `Permission denied` reading `/etc/nginx/certs` or `/certs` | SELinux: the compose file must keep the `:z` suffix on the bind mounts; check `ausearch -m avc -ts recent` |
 | Cannot reach the site from other machines | `firewall-cmd --list-ports`: run `install.sh --open-firewall` or `firewall-cmd --permanent --add-port=443/tcp && firewall-cmd --reload` |
 | `dnf` complains about a missing dependency while installing the Docker RPMs | Install the named package from your RHEL repositories / Satellite, then re-run |
