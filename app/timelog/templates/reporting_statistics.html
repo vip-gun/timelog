@@ -1,33 +1,38 @@
 {% extends "_report_base.html" %}
-{% from "_report_macros.html" import legend, num, delta, hbars_svg %}
+{% from "_report_macros.html" import legend, num, delta, hbars_svg, donut_svg %}
 {% from "_macros.html" import empty_state %}
 {% block report %}
 <p class="muted">{{ cur.label }}, compared with {{ prev.label }}.</p>
-<div class="stats">
-  {% for b in blocks %}
-  <div class="stat"><span class="label">{{ b.title }}</span><span class="value">{{ num(b.total) }}{% if b.unit %}<span class="unit">{{ b.unit }}</span>{% endif %}</span><span class="small">{{ delta(change(b.total, b.before)) }} <span class="muted">was {{ num(b.before) }}</span></span></div>
+<div class="stats vivid">
+  {% for t in tiles %}
+  <div class="stat"><span class="label">{{ t.title }}</span><span class="value">{{ num(t.total) }}{% if t.unit %}<span class="unit">{{ t.unit }}</span>{% endif %}</span><span class="small">{{ delta(change(t.total, t.before)) }} <span class="muted">was {{ num(t.before) }}</span></span></div>
   {% endfor %}
 </div>
-{% for b in blocks %}
-<section class="card" id="{{ b.code }}">
-  <h2>{{ b.title }}</h2>
-  {% if b.people %}
-  {{ legend(series) }}
-  <div class="report-pair">
-    {% for heading, rows, chart in [("Per Team", b.teams, b.team_chart), ("Per Person", b.people, b.person_chart)] %}
-    <div>
-      <h3>{{ heading }}</h3>
-      {{ hbars_svg(chart, b.title ~ " " ~ heading|lower) }}
+<div class="report-split">
+  {% for column, heading in [("oncall", "On-call"), ("overtime", "Overtime")] %}
+  <div>
+    <h2 class="split-head">{{ heading }}</h2>
+    {% for b in blocks if b.column == column %}
+    <section class="card" id="{{ b.code }}">
+      <h2>{{ b.title }}</h2>
+      {% if b.people %}
+      <h3>Share Per Team</h3>
+      {{ donut_svg(b.donut, b.title ~ " share per team") }}
+      {% for sub, rows, chart, who in [("Per Team", b.teams, b.team_chart, "Team"), ("Per Person", b.people, b.person_chart, "Person")] %}
+      <h3>{{ sub }}</h3>
+      {% if who == "Person" %}{{ legend(team_series) }}{% endif %}
+      {{ hbars_svg(chart, b.title ~ " " ~ sub|lower) }}
       <details class="details-toggle"><summary>Table</summary>
         <div class="table-wrap"><table class="table">
-          <thead><tr><th scope="col">{{ heading[4:]|title }}</th><th scope="col" class="r">{{ cur.label }}</th><th scope="col" class="r">{{ prev.label }}</th><th scope="col" class="r">Change</th></tr></thead>
+          <thead><tr><th scope="col">{{ who }}</th><th scope="col" class="r">{{ cur.label }}</th><th scope="col" class="r">{{ prev.label }}</th><th scope="col" class="r">Change</th></tr></thead>
           <tbody>{% for name, now, before in rows %}<tr><th scope="row">{{ name }}</th><td class="r">{{ num(now) }}</td><td class="r">{{ num(before) }}</td><td class="r">{{ delta(change(now, before)) }}</td></tr>{% endfor %}</tbody>
         </table></div>
       </details>
-    </div>
+      {% endfor %}
+      {% else %}{{ empty_state("Nothing recorded for these periods.") }}{% endif %}
+    </section>
     {% endfor %}
   </div>
-  {% else %}{{ empty_state("Nothing recorded for these periods.") }}{% endif %}
-</section>
-{% endfor %}
+  {% endfor %}
+</div>
 {% endblock %}

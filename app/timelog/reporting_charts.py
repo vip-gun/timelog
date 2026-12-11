@@ -1,70 +1,147 @@
-"""Geometry of the Reporting charts, drawn as inline SVG by templates/_report_macros.html (no JS, no inline style)."""
-from typing import List, Sequence, Tuple
+"""Geometry of the Reporting charts, drawn as inline SVG by templates/_report_macros.html (no JS, no inline style).
+
+Every chart is drawn at its real pixel size (it only shrinks on narrow screens), so text is the same size everywhere.
+Numbers, shares and growth/drop are written inside the charts. Colours are CSS classes `c1`-`c8` (validated for
+colour-blind readers in light and dark) and the neutral `c0`.
+"""
+import math
+from typing import Dict, List, Optional, Sequence, Tuple
 
 Series = Tuple[str, str]      # (css class, legend name)
+SLOTS = 8
+HALF, FULL, WIDE, SIDE = 560, 1180, 840, 320      # widths in px, matching the page layout
 
 
-def nice_max(v: float) -> float:
-    """A round number at or above v, for the top of an axis."""
-    if v <= 0:
-        return 1.0
-    mag = 10 ** (len(str(int(v))) - 1) if v >= 1 else 1
-    for step in (1, 2, 2.5, 5, 10):
-        if v <= step * mag:
-            return float(step * mag)
-    return float(10 * mag)
+def team_colours(teams: Sequence[str]) -> Dict[str, str]:
+    """A fixed colour per team, whatever the filters show. Teams beyond the palette are neutral (they keep their label)."""
+    return {t: f"c{i + 1}" if i < SLOTS else "c0" for i, t in enumerate(teams)}
 
 
-def _fmt(v: float) -> str:
+def axis(peak: float, intervals: int = 5) -> Tuple[float, float]:
+    """(top, step) of a value axis fitted to the data: whole-number steps, about `intervals` of them."""
+    if peak <= 0:
+        return 1.0, 1.0
+    raw = peak / intervals
+    mag = 10 ** math.floor(math.log10(raw)) if raw >= 1 else 1
+    step = next(s * mag for s in (1, 2, 2.5, 5, 10) if raw <= s * mag and (s * mag) % 1 == 0)
+    return float(math.ceil(peak / step - 1e-9) * step), float(step)
+
+
+def fmt(v: float) -> str:
     return f"{v:.0f}" if abs(v - round(v)) < 0.05 else f"{v:.1f}"
 
 
-def hbars(rows: Sequence[tuple], series: List[Series], stacked: bool = False, width: int = 560) -> dict:
-    """rows = [(name, v1, v2, ...)], one value per series; side by side, or stacked into one bar."""
-    label_w, tail, bar = 150, 52, 11
+def _delta(c) -> Optional[dict]:
+    if c is None or c.direction == "none":
+        return None
+    arrow = {"up": "▲ ", "down": "▼ "}.get(c.direction, "")
+    return {"css": c.direction, "text": arrow + c.text}
+
+
+def hbars(rows: Sequence[tuple], label: str, width: int = HALF) -> dict:
+    """rows = [(name, current, year earlier, css, Change)]: one bar per name, a thin neutral one for the year earlier."""
+    label_w, tail = 144, 108
     area = width - label_w - tail
-    peak = max(((sum(r[1:]) if stacked else max(r[1:])) for r in rows), default=0)
-    top = nice_max(peak)
-    row_h = (bar if stacked else bar * len(series)) + 12
+    peak = max((max(r[1], r[2]) for r in rows), default=0) or 1
+    out = []
+    for n, (name, now, before, css, change) in enumerate(rows):
+        y = n * 40 + 2
+        w, wb = now / peak * area, before / peak * area
+        inside = w >= 40
+        out.append({
+            "name": name, "y": y, "delta": _delta(change),
+            "bar": {"w": round(max(w, 2), 1) if now else 0, "css": css, "title": f"{name} · {label}: {fmt(now)}"},
+            "value": {"x": round(label_w + (w - 7 if inside else w + (6 if now else 0)), 1), "text": fmt(now),
+                      "inside": inside},
+            "before": {"w": round(max(wb, 2), 1) if before else 0, "text": f"{fmt(before)} a year earlier",
+                       "x": round(label_w + wb + (5 if before else 0), 1)},
+        })
+    return {"w": width, "h": len(rows) * 40 + 4, "label_w": label_w, "rows": out}
+
+
+def stacked_hbars(rows: Sequence[tuple], series: List[Series], width: int = HALF) -> dict:
+    """rows = [(name, v1, v2, ...)]: one bar per name, split by series, values inside and the total at the end."""
+    label_w, tail = 144, 44
+    area = width - label_w - tail
+    peak = max((sum(r[1:]) for r in rows), default=0) or 1
     out = []
     for n, (name, *values) in enumerate(rows):
-        y, x, bars = n * row_h + 4, float(label_w), []
-        for i, ((css, label), v) in enumerate(zip(series, values)):
-            w = v / top * area
+        x, bars = float(label_w), []
+        for (css, series_name), v in zip(series, values):
+            w = v / peak * area
             if v > 0:
-                bars.append({"x": round(x if stacked else label_w, 1), "y": y if stacked else y + i * bar,
-                             "w": round(max(w, 1.5), 1), "h": bar, "css": css, "title": f"{name} · {label}: {_fmt(v)}"})
-            if stacked:
-                x += w
-        shown = sum(values) if stacked else values[0]
-        end = x if stacked else label_w + values[0] / top * area
-        out.append({"name": name, "bars": bars, "label_y": y + (row_h - 12) / 2 + 4, "value": _fmt(shown),
-                    "value_x": round(end + 6, 1), "value_y": y + (row_h - 12 if stacked else bar) / 2 + 4})
-    return {"w": width, "h": len(rows) * row_h + 8, "label_w": label_w, "rows": out}
+                bars.append({"x": round(x, 1), "w": round(max(w, 2), 1), "css": css, "title": f"{name} · {series_name}: {fmt(v)}",
+                             "text": fmt(v) if w >= 22 else "", "tx": round(x + w / 2, 1)})
+            x += w
+        out.append({"name": name, "y": n * 30 + 2, "bars": bars, "total": fmt(sum(values)), "end": round(x + 6, 1)})
+    return {"w": width, "h": len(rows) * 30 + 4, "label_w": label_w, "rows": out}
 
 
 def columns(labels: List[str], series: List[Series], data: List[Sequence[float]], stacked: bool = False,
-            ylabel: str = "", width: int = 900, height: int = 260) -> dict:
-    """data[i] = one value per series for bucket labels[i]."""
-    left, bottom, top_pad = 56, 40, 14
+            changes: Optional[list] = None, ylabel: str = "", width: int = FULL, height: int = 290) -> dict:
+    """data[i] = one value per series for bucket labels[i]. `changes[i]` is written above bucket i."""
+    left, bottom, top_pad = 50, 28, 40
     area_w, area_h = width - left - 6, height - bottom - top_pad
+    base = top_pad + area_h
     peak = max(((sum(v) if stacked else max(v)) for v in data), default=0)
-    top = nice_max(peak)
+    top, step = axis(peak)
     slot = area_w / max(len(labels), 1)
-    n_side = 1 if stacked else len(series)
-    bw = min(slot * 0.7 / n_side, 34)
-    bars, xlabels = [], []
+    sides = 1 if stacked else len(series)
+    bw = min(slot * 0.78 / sides, 76 if stacked else 46)
+    bars, xlabels, notes, totals = [], [], [], []
     for i, (label, values) in enumerate(zip(labels, data)):
-        x0 = left + i * slot + (slot - bw * n_side) / 2
-        y = top_pad + area_h
+        x0 = left + i * slot + (slot - bw * sides) / 2
+        mid = round(x0 + bw * sides / 2, 1)
+        y, highest = base, base
         for j, ((css, name), v) in enumerate(zip(series, values)):
             if v <= 0:
                 continue
-            h = v / top * area_h
-            y = y - h if stacked else top_pad + area_h - h
-            bars.append({"x": round(x0 if stacked else x0 + j * bw, 1), "y": round(y, 1), "w": round(bw, 1),
-                         "h": round(max(h, 1), 1), "css": css, "title": f"{label} · {name}: {_fmt(v)}"})
-        xlabels.append({"x": round(x0 + bw * n_side / 2, 1), "text": label})
-    ticks = [{"y": round(top_pad + area_h - p * area_h, 1), "text": f"{top * p:g}"} for p in (0, .5, 1)]
+            h = max(v / top * area_h, 2)
+            y = y - h if stacked else base - h
+            x = x0 if stacked else x0 + j * bw
+            highest = min(highest, y)
+            inside = h >= 20 and bw >= 22
+            text = fmt(v) if (inside or not stacked) else ""
+            bars.append({"x": round(x, 1), "y": round(y, 1), "w": round(bw - (0 if stacked else 2), 1), "h": round(h, 1),
+                         "css": css, "title": f"{label} · {name}: {fmt(v)}", "text": text, "inside": inside,
+                         "tx": round(x + (bw - (0 if stacked else 2)) / 2, 1), "ty": round(y + 15 if inside else y - 5, 1)})
+        if stacked and sum(values):
+            totals.append({"x": mid, "y": round(highest - 7, 1), "text": fmt(sum(values))})
+        note = _delta(changes[i]) if changes else None
+        if note:
+            notes.append({**note, "x": mid, "y": round(highest - 19, 1)})
+        xlabels.append({"x": mid, "text": label})
+    ticks = [{"y": round(base - k * step / top * area_h, 1), "text": fmt(k * step)} for k in range(int(round(top / step)) + 1)]
     return {"w": width, "h": height, "left": left, "right": width - 6, "bars": bars, "xlabels": xlabels, "ticks": ticks,
-            "ylabel": ylabel, "yt_y": round(top_pad + area_h / 2, 1)}
+            "notes": notes, "totals": totals, "ylabel": ylabel, "yt_y": round(top_pad + area_h / 2, 1)}
+
+
+def donut(items: Sequence[tuple], unit: str = "", width: int = HALF) -> dict:
+    """items = [(name, value, css)]: shares as a ring with the total in the middle and a legend with values."""
+    items = [i for i in items if i[1] > 0]
+    total = sum(i[1] for i in items)
+    outer, inner = 86, 52
+    beside = width >= 440
+    cx = 110 if beside else width / 2
+    cy = 92
+    arcs, legend, angle = [], [], -math.pi / 2
+
+    def point(r, a):
+        return f"{cx + r * math.cos(a):.2f} {cy + r * math.sin(a):.2f}"
+
+    for n, (name, value, css) in enumerate(items):
+        share = value / total
+        sweep = min(share, 0.9999) * 2 * math.pi
+        end, big, mid = angle + sweep, int(sweep > math.pi), angle + sweep / 2
+        arcs.append({"css": css, "title": f"{name}: {fmt(value)}{unit} ({share:.0%})",
+                     "d": f"M {point(outer, angle)} A {outer} {outer} 0 {big} 1 {point(outer, end)} "
+                          f"L {point(inner, end)} A {inner} {inner} 0 {big} 0 {point(inner, angle)} Z",
+                     "text": f"{share:.0%}" if share >= 0.07 else "",
+                     "tx": round(cx + (outer + inner) / 2 * math.cos(mid), 1),
+                     "ty": round(cy + (outer + inner) / 2 * math.sin(mid) + 4, 1)})
+        legend.append({"css": css, "name": name, "value": f"{fmt(value)}{unit} · {share:.0%}",
+                       "x": 220 if beside else 24, "y": (max(cy - len(items) * 11, 4) if beside else 196) + n * 22})
+        angle = end
+    height = max([188] + [row["y"] + 18 for row in legend])
+    return {"w": width, "h": height, "cx": cx, "cy": cy, "arcs": arcs, "legend": legend, "total": f"{fmt(total)}{unit}",
+            "value_x": width - 8}

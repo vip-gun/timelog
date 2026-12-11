@@ -201,17 +201,6 @@ def _split_day(start: dt.datetime, end: dt.datetime, holidays: Set[dt.date],
         day += dt.timedelta(days=1)
 
 
-def merge(spans: List[Tuple[dt.datetime, dt.datetime]]) -> List[Tuple[dt.datetime, dt.datetime]]:
-    """Merge overlapping/touching spans, so the same hour is never counted twice."""
-    out: List[list] = []
-    for s, e in sorted(spans):
-        if out and s <= out[-1][1]:
-            out[-1][1] = max(out[-1][1], e)
-        else:
-            out.append([s, e])
-    return [(s, e) for s, e in out]
-
-
 def out_of_hours(start: dt.datetime, end: dt.datetime, holidays: Set[dt.date], biz_start: int,
                  biz_end: int) -> List[Tuple[dt.date, float]]:
     """[(date, hours)] of [start, end) that fall outside business hours."""

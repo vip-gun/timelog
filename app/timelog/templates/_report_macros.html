@@ -9,28 +9,55 @@
 {% if c %}<span class="delta delta-{{ c.direction }}">{% if c.direction == "up" %}▲ <span class="sr-only">up</span>{% elif c.direction == "down" %}▼ <span class="sr-only">down</span>{% endif %}{{ c.text }}</span>{% else %}<span class="muted">–</span>{% endif %}
 {%- endmacro %}
 
+{% macro svg_open(c, label) -%}
+<svg class="chart report-chart" width="{{ c.w }}" height="{{ c.h }}" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="{{ label }}">
+{%- endmacro %}
+
 {% macro hbars_svg(c, label) -%}
-<svg class="chart" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="{{ label }}">
+{{ svg_open(c, label) }}
   {% for r in c.rows %}
-  <text class="axis name" x="{{ c.label_w - 8 }}" y="{{ r.label_y }}" text-anchor="end">{{ r.name|truncate(22, True, "…", 0) }}</text>
-  {% for b in r.bars %}<rect class="{{ b.css }}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="2"><title>{{ b.title }}</title></rect>{% endfor %}
-  <text class="axis val" x="{{ r.value_x }}" y="{{ r.value_y }}">{{ r.value }}</text>
+  <text class="axis name" x="{{ c.label_w - 9 }}" y="{{ r.y + 18 }}" text-anchor="end">{{ r.name|truncate(21, True, "…", 0) }}</text>
+  {% if r.bar.w %}<rect class="{{ r.bar.css }}" x="{{ c.label_w }}" y="{{ r.y + 2 }}" width="{{ r.bar.w }}" height="22" rx="6"><title>{{ r.bar.title }}</title></rect>{% endif %}
+  <text class="axis {{ 'in' if r.value.inside else 'val' }}" x="{{ r.value.x }}" y="{{ r.y + 17 }}" text-anchor="{{ 'end' if r.value.inside else 'start' }}">{{ r.value.text }}</text>
+  {% if r.before.w %}<rect class="c0" x="{{ c.label_w }}" y="{{ r.y + 27 }}" width="{{ r.before.w }}" height="7" rx="3.5"/>{% endif %}
+  <text class="axis small" x="{{ r.before.x }}" y="{{ r.y + 34 }}">{{ r.before.text }}</text>
+  {% if r.delta %}<text class="axis change d-{{ r.delta.css }}" x="{{ c.w - 4 }}" y="{{ r.y + 18 }}" text-anchor="end">{{ r.delta.text }}</text>{% endif %}
   {% endfor %}
-  <line class="grid-line" x1="{{ c.label_w }}" x2="{{ c.label_w }}" y1="0" y2="{{ c.h }}"/>
+</svg>
+{%- endmacro %}
+
+{% macro stacked_svg(c, label) -%}
+{{ svg_open(c, label) }}
+  {% for r in c.rows %}
+  <text class="axis name" x="{{ c.label_w - 9 }}" y="{{ r.y + 18 }}" text-anchor="end">{{ r.name|truncate(21, True, "…", 0) }}</text>
+  {% for b in r.bars %}<rect class="{{ b.css }}" x="{{ b.x }}" y="{{ r.y + 2 }}" width="{{ b.w }}" height="22" rx="5"><title>{{ b.title }}</title></rect>{% if b.text %}<text class="axis in" x="{{ b.tx }}" y="{{ r.y + 17 }}" text-anchor="middle">{{ b.text }}</text>{% endif %}{% endfor %}
+  <text class="axis val" x="{{ r.end }}" y="{{ r.y + 17 }}">{{ r.total }}</text>
+  {% endfor %}
 </svg>
 {%- endmacro %}
 
 {% macro columns_svg(c, label) -%}
-<svg class="chart" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="{{ label }}">
-  {% for t in c.ticks %}<line class="grid-line" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ t.y }}" y2="{{ t.y }}"/><text class="axis" x="{{ c.left - 6 }}" y="{{ t.y + 3 }}" text-anchor="end">{{ t.text }}</text>{% endfor %}
-  {% for b in c.bars %}<rect class="{{ b.css }}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="2"><title>{{ b.title }}</title></rect>{% endfor %}
-  {% for l in c.xlabels %}<text class="axis" x="{{ l.x }}" y="{{ c.h - 20 }}" text-anchor="middle">{{ l.text }}</text>{% endfor %}
-  <text class="axis title" x="{{ (c.left + c.right) / 2 }}" y="{{ c.h - 3 }}" text-anchor="middle">Period</text>
-  <text class="axis title" transform="rotate(-90 12 {{ c.yt_y }})" x="12" y="{{ c.yt_y }}" text-anchor="middle">{{ c.ylabel }}</text>
+{{ svg_open(c, label) }}
+  {% for t in c.ticks %}<line class="grid-line" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ t.y }}" y2="{{ t.y }}"/><text class="axis" x="{{ c.left - 7 }}" y="{{ t.y + 4 }}" text-anchor="end">{{ t.text }}</text>{% endfor %}
+  {% for b in c.bars %}<rect class="{{ b.css }}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="5"><title>{{ b.title }}</title></rect>{% if b.text %}<text class="axis {{ 'in' if b.inside else 'val' }}" x="{{ b.tx }}" y="{{ b.ty }}" text-anchor="middle">{{ b.text }}</text>{% endif %}{% endfor %}
+  {% for t in c.totals %}<text class="axis val" x="{{ t.x }}" y="{{ t.y }}" text-anchor="middle">{{ t.text }}</text>{% endfor %}
+  {% for n in c.notes %}<text class="axis change d-{{ n.css }}" x="{{ n.x }}" y="{{ n.y }}" text-anchor="middle">{{ n.text }}</text>{% endfor %}
+  {% for l in c.xlabels %}<text class="axis" x="{{ l.x }}" y="{{ c.h - 8 }}" text-anchor="middle">{{ l.text }}</text>{% endfor %}
+  <text class="axis title" transform="rotate(-90 11 {{ c.yt_y }})" x="11" y="{{ c.yt_y }}" text-anchor="middle">{{ c.ylabel }}</text>
+</svg>
+{%- endmacro %}
+
+{% macro donut_svg(c, label) -%}
+{{ svg_open(c, label) }}
+  {% for a in c.arcs %}<path class="{{ a.css }}" d="{{ a.d }}"><title>{{ a.title }}</title></path>{% if a.text %}<text class="axis in" x="{{ a.tx }}" y="{{ a.ty }}" text-anchor="middle">{{ a.text }}</text>{% endif %}{% endfor %}
+  <text class="axis total" x="{{ c.cx }}" y="{{ c.cy + 5 }}" text-anchor="middle">{{ c.total }}</text>
+  <text class="axis small" x="{{ c.cx }}" y="{{ c.cy + 21 }}" text-anchor="middle">total</text>
+  {% for l in c.legend %}<rect class="{{ l.css }}" x="{{ l.x }}" y="{{ l.y }}" width="12" height="12" rx="3"/><text class="axis name" x="{{ l.x + 20 }}" y="{{ l.y + 11 }}">{{ l.name|truncate(24, True, "…", 0) }}</text><text class="axis val" x="{{ c.value_x }}" y="{{ l.y + 11 }}" text-anchor="end">{{ l.value }}</text>{% endfor %}
 </svg>
 {%- endmacro %}
 
 {% macro trend_table(rows, unit) -%}
+<details class="details-toggle"><summary>Table</summary>
 <div class="table-wrap"><table class="table">
   <thead><tr><th scope="col">Period</th><th scope="col" class="r">{{ unit }}</th><th scope="col" class="r">Vs Previous</th><th scope="col" class="r">A Year Earlier</th><th scope="col" class="r">Year On Year</th></tr></thead>
   <tbody>
@@ -41,4 +68,5 @@
   {% endfor %}
   </tbody>
 </table></div>
+</details>
 {%- endmacro %}

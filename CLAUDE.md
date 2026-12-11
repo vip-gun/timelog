@@ -115,14 +115,24 @@ A weekend day that is also a holiday counts in HL121 only (never HL130).
 - **Reporting** (nav "Reporting"; managers see the people below them, admins everyone; others 404): `routes/reporting.py`,
   `reporting.py` (all counting rules), `reporting_charts.py` (inline SVG, no JS/inline style), `templates/reporting_*.html`.
   `/team`, `/analysis`, `/ooh` redirect (301). No Overview tab: the team sheet status and late claims are at the bottom of **Approvals**.
-  - **Statistics**: per team and per person: on-call sessions (consecutive booked days; counted in the period of the first day) and
-    days, overtime sessions (one entry; halves split at midnight count once) and hours, Expert interventions and out-of-hours hours
-    from ServiceNow. Year + period (year/quarter/month), team, submitted+approved or approved only.
-  - **Trends**: *Interventions* (month: last 12, quarter: last 8, year: up to 5; against the previous bucket and the same period a
-    year earlier; Experts/Officers split; Officers' overtime hours), *Weekends worked* (Sat/Sun pair with overtime, an
-    out-of-hours change or an on-call intervention; on-call alone listed separately), *Vulnerability Management* (split, per team and
-    person, change numbers, CSV with formula-injection escaping). Growth is red, drop green, always with arrow and sign; a running
-    period is cut at today, compared with the same days a year earlier, and gets no step-to-step colour.
+  - **Statistics**: tiles *Weekends Worked*, *Overtime - Total Interventions*, *Overtime - Total Hours Spent*, *Overtime - Intervention
+    Count for Experts* (ServiceNow); below, two columns: **On-call** (left: *On-call - Total Count*, runs of consecutive booked days,
+    counted in the period of the first day) and **Overtime** (right: the three overtime figures; an overtime intervention is one
+    entry, halves split at midnight count once). Each card: share-per-team donut, per team and per person bars with the year
+    earlier and growth/drop inside the chart. No on-call day or out-of-hours hour figures. Year + period, team, submitted+approved
+    or approved only. Running periods are worded "2026 Year to Date" / "Quarter to Date" / "Month to Date".
+  - **Trends**: *Interventions* (month: last 12, quarter: last 8, year: up to 5; sections *Interventions - Overtime* (against the
+    year earlier), *Interventions - Distribution per Role*, *Overtime - Hours Spent* (Officers)), *Weekends worked* (per year, per
+    team, per person; Sat/Sun pair with overtime, an out-of-hours change or an on-call intervention; on-call alone listed
+    separately), *Vulnerability Management* (split, per role, team and person, change numbers, and *Vulnerabilities Tackled
+    During Business Hours*; CSV with a "When" column and formula-injection escaping). Growth is red, drop green, always with arrow
+    and sign; a running period is cut at today and compared with the same days a year earlier.
+  - **Charts** (`reporting_charts.py`): drawn at real pixel size (only shrink), so text size is the same everywhere; numbers,
+    shares and changes are written in the chart; value axes follow the data (about 5 whole-number steps). Colours `c1`-`c8` +
+    neutral `c0` in `style.css` (checked for colour-blind separation, light and dark); a team keeps its colour whatever the
+    filter. Tables are folded under the charts.
+  - **In business hours** = a ServiceNow change with no time outside business hours (anyone); not an intervention, shown only for
+    Vulnerability Management, and left out when the person also logged overtime with that change number.
   - **Intervention** = for Experts, managers (direct reports) and Management accounts one ServiceNow change per person with
     out-of-hours time; for everybody else one overtime session. Never both for one person.
   - **Vulnerability** = `vulnerabilit(y|ies)` or `CVE` (any case) in the title/description (SN short + long description, overtime
@@ -511,17 +521,19 @@ The JS (`static/app.js`) has no automated tests; static assets are excluded from
 
 ## 9. Current state
 
-- 2.1.1 fixes two imports found on real files: ServiceNow workbooks declaring a wrong sheet size (the reader calls
+- 2.2.0 reworks the Reporting pages (new charts and names, On-call / Overtime columns, vulnerabilities tackled in business
+  hours).
+- 2.1.1 fixed two imports found on real files: ServiceNow workbooks declaring a wrong sheet size (the reader calls
   `reset_dimensions()`), and hand-kept overtime workbooks (Import History: month/year from A2, blank Paid/TIL = Paid).
-- Version **2.1.1** (2.0.2 plus: maintenance mode; Statistics and Analysis replaced by Reporting + Admin › ServiceNow data). 167 pytest
+- Version **2.2.0** (2.0.2 plus: maintenance mode; Statistics and Analysis replaced by Reporting + Admin › ServiceNow data). 168 pytest
   tests pass on SQLite; the backup and restore tests were last run on PostgreSQL 16 on 1.18.5. README screenshots of Reporting are
   still to be taken.
-- Security checks on 2.1.1 (2026-12-11): Dependency-Track **0 findings**; Grype (project directory) **0 findings**; images (Grype):
+- Security checks on 2.2.0 (2026-12-11): Dependency-Track **0 findings**; Grype (project directory) **0 findings**; images (Grype):
   **no critical/high with an available fix** (app: 58 high without a Debian fix; postgres: 9 high without a fix; proxy: 3 medium).
   SonarQube: **1 open issue, quality gate failed**: `docker:S6471` on `proxy/Dockerfile` (nginx master runs as root, as with the
   stock image used before; workers run as `nginx`). Awaiting a decision: accept it, or run the proxy unprivileged (the TLS key must
   then be readable by that user, installer change).
-- Latest offline package: `dist/timelog-2.1.1-offline-rhel9-amd64.zip` (+ `.sha256`, **without** the Docker RPMs:
+- Latest offline package: `dist/timelog-2.2.0-offline-rhel9-amd64.zip` (+ `.sha256`, **without** the Docker RPMs:
   `INCLUDE_DOCKER_RPMS=0`). Upgrade in place with `install.sh --upgrade` (data and `.env` kept; new tables and columns are added at
   start). Older packages in `dist/` are obsolete.
 - The local Docker instance (dev stack, review only) holds `admin`, `tuser` and possibly the demo users; demo data for screenshots

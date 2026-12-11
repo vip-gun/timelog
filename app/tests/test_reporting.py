@@ -7,6 +7,7 @@ from decimal import Decimal
 from openpyxl import Workbook
 
 from timelog import reporting as rep
+from timelog import reporting_charts as charts
 from timelog.models import OnCallDay, OohDataset, OohIntervention, OvertimeEntry, Sheet
 from timelog.ooh_report import parse_file
 
@@ -56,9 +57,10 @@ def _blocks(db, viewer):
 def test_sessions_hours_and_year_on_year(db, users):
     _seed(db, users)
     b = _blocks(db, users["manager"])
-    assert b["ot_sessions"]["total"] == 2 and b["ot_sessions"]["before"] == 1
+    assert b["ot"]["total"] == 2 and b["ot"]["before"] == 1
     assert b["ot_hours"]["total"] == 4 and b["ot_hours"]["teams"] == [("Production", 4.0, 1.0)]
-    assert b["oc_sessions"]["total"] == 2 and b["oc_days"]["total"] == 4
+    assert b["oncall"]["total"] == 2
+    assert [(c["column"], c["title"]) for c in b.values()][0] == ("oncall", "On-call - Total Count")
 
 
 def test_duplicate_servicenow_rows_never_add_up(db, users):
@@ -66,11 +68,11 @@ def test_duplicate_servicenow_rows_never_add_up(db, users):
     _dataset(db, [row, row, ("", "bob", "Patch", "2026-03-07 10:00:00", "2026-03-07 12:00:00")])
     _dataset(db, [row])                                                    # the same export again
     b = _blocks(db, users["manager"])
-    assert b["sn"]["total"] == 1 and b["sn_hours"]["total"] == 2
-    # rescheduled in a later export: only the new window counts
+    assert b["sn"]["total"] == 1
+    # rescheduled in a later export: still one intervention
     _dataset(db, [("chg1", "Bob Test", "Patch", "2026-03-14 10:00:00", "2026-03-14 11:00:00")])
     b = _blocks(db, users["manager"])
-    assert b["sn"]["total"] == 1 and b["sn_hours"]["total"] == 1
+    assert b["sn"]["total"] == 1
 
 
 def test_import_reports_duplicates(browser, db, users):
@@ -96,9 +98,29 @@ def test_one_source_per_person_weekends_and_vulnerability(db, users):
     assert rep.is_vulnerability("Vulnerability scan") and not rep.is_vulnerability("service restart")
 
 
+def test_vulnerabilities_tackled_in_business_hours(browser, db, users):
+    _seed(db, users)
+    _dataset(db, [("CHG7", "Bob Test", "CVE fix in the day", "2026-03-04 10:00:00", "2026-03-04 11:00:00"),
+                  ("CHG8", "Bob Test", "Switch swap", "2026-03-05 10:00:00", "2026-03-05 11:00:00"),
+                  ("CHG9", "Alice Test", "CVE fix", "2026-03-10 10:00:00", "2026-03-10 11:00:00")])   # also her overtime
+    f = rep.load(db, users["manager"])
+    assert [c.number for c in f.in_hours if c.vuln] == ["CHG7"]
+    assert [i.number for i in f.interventions if i.vuln] == ["CHG9"]
+    page = browser("manager").get("/reporting/trends?tab=vulnerability&year=2026&part=m3").text
+    assert "Vulnerabilities Tackled During Business Hours" in page and "CHG7" in page
+    csv = browser("manager").get("/reporting/vulnerability.csv?year=2026&part=m3").text
+    assert "CVE fix in the day,Business hours" in csv
+
+
+def test_axis_follows_the_data():
+    assert charts.axis(11) == (15.0, 5.0) and charts.axis(3) == (3.0, 1.0) and charts.axis(0) == (1.0, 1.0)
+    assert charts.axis(23) == (25.0, 5.0) and charts.axis(130) == (150.0, 50.0)
+
+
 def test_periods_and_growth():
     cur, prev = rep.periods(2026, "y", dt.date(2026, 3, 15))
     assert cur.end == dt.date(2026, 3, 15) and prev.end == dt.date(2025, 3, 15) and cur.in_progress
+    assert (cur.label, prev.label) == ("2026 Year to Date", "2025 Year to Date")
     assert [p.label for p, _ in rep.buckets("month", 2026, dt.date(2026, 3, 15), None)][-2:] == ["Feb 26", "Mar 26"]
     assert len(rep.buckets("quarter", 2026, dt.date(2026, 3, 15), None)) == 8
     assert rep.change(3, 2).direction == "up" and rep.change(1, 2).text == "-50%" and rep.change(1, 0).text == "new"

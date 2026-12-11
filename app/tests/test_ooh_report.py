@@ -38,12 +38,6 @@ def test_weekends_holidays_and_midnight():
     assert _hours("2026-03-06 22:00", "2026-03-07 02:00") == [(dt.date(2026, 3, 6), 2.0), (dt.date(2026, 3, 7), 2.0)]
 
 
-def test_overlapping_spans_are_merged():
-    d = dt.datetime
-    spans = [(d(2026, 3, 7, 10), d(2026, 3, 7, 12)), (d(2026, 3, 7, 11), d(2026, 3, 7, 13))]
-    assert ooh.merge(spans) == [(d(2026, 3, 7, 10), d(2026, 3, 7, 13))]
-
-
 def test_header_naming_variants_and_long_description():
     header = ["Change Number", "shortDescription", "assigned_to.name", "PlannedStart", "planned-end-date", "Description"]
     data = ("\t".join(header) + "\nCHG1\tTitle\tBob\t2026-03-07 10:00:00\t2026-03-07 11:00:00\tFixes CVE-2026-1\n").encode()

@@ -8,6 +8,8 @@
   business hours; for everybody else, one overtime session. One person is never counted from both sources.
 - **Weekend worked**: a Saturday/Sunday pair with an overtime entry, a ServiceNow change out of hours or an on-call day
   with an intervention. Being on call without being called is not "worked".
+- **During business hours**: a ServiceNow change with no time outside business hours (any person). It is only listed for
+  Vulnerability Management and is not an intervention; a change the person also logged overtime for is not repeated here.
 - **Vulnerability Management**: the title or description names a vulnerability or a CVE; an overtime entry also counts
   when its ServiceNow # is a change identified as such.
 """
@@ -69,7 +71,7 @@ class Facts:
     oncall_sessions: List[Item] = field(default_factory=list)
     overtime: List[Item] = field(default_factory=list)
     changes: List[Item] = field(default_factory=list)         # ServiceNow changes with out-of-hours time
-    ooh_hours: List[Item] = field(default_factory=list)
+    in_hours: List[Item] = field(default_factory=list)        # ServiceNow changes done entirely in business hours
     teams: List[str] = field(default_factory=list)
 
     def team(self, uid: int) -> str:
@@ -128,7 +130,7 @@ def _load_overtime(db: Session, f: Facts, statuses) -> None:
     rows = db.execute(select(OvertimeEntry, Sheet.user_id).join(Sheet).where(
         Sheet.user_id.in_(f.people), Sheet.kind == KIND_OVERTIME, Sheet.status.in_(statuses))
         .order_by(Sheet.user_id, OvertimeEntry.date, OvertimeEntry.start_minute))
-    vulnerable = {c.number.strip().upper() for c in f.changes if c.vuln and c.number.strip()}
+    vulnerable = {c.number.strip().upper() for c in f.changes + f.in_hours if c.vuln and c.number.strip()}
     open_end = None          # (uid, date, ref, description) of an entry running to midnight
     for e, uid in rows:
         vuln = is_vulnerability(e.description, e.incident_ref) or e.incident_ref.strip().upper() in vulnerable
@@ -140,6 +142,8 @@ def _load_overtime(db: Session, f: Facts, statuses) -> None:
         else:
             f.overtime.append(Item(uid, e.date, e.incident_ref, e.description, vuln, float(e.hours), _weekend([e.date])))
         open_end = (e.date, key) if e.end_minute == 1440 else None
+    claimed = {(o.uid, o.number.strip().upper()) for o in f.overtime if o.number.strip()}
+    f.in_hours = [c for c in f.in_hours if (c.uid, c.number.upper()) not in claimed]
 
 
 def row_key(person: str, start: dt.datetime, end: dt.datetime, number: str = "") -> tuple:
@@ -176,8 +180,8 @@ def _load_changes(db: Session, f: Facts) -> None:
     index, known = user_index(db), {}
     holidays = holiday_set(db, min(r.start for r in rows).date(), max(r.end for r in rows).date())
     start_h, end_h = business_hours(db)
-    spans: Dict[int, list] = defaultdict(list)
     changes: Dict[tuple, Item] = {}
+    inside: Dict[tuple, Item] = {}
 
     def who(name: str):
         if name not in known:
@@ -190,20 +194,16 @@ def _load_changes(db: Session, f: Facts) -> None:
         if uid not in f.people:
             continue
         outside = ooh.out_of_hours(r.start, r.end, holidays, start_h, end_h)
-        if not outside:
-            continue
-        spans[uid].append((r.start, r.end))
         # one change = one intervention per person, however many rows or datasets carry it
         key = (uid, number or (r.start, r.end))
-        item = changes.get(key)
+        found = changes if outside else inside
+        item = found.get(key)
         if item is None:
-            item = changes[key] = Item(uid, outside[0][0], number, r.description)
+            item = found[key] = Item(uid, outside[0][0] if outside else r.start.date(), number, r.description)
         item.vuln = item.vuln or is_vulnerability(r.description, r.details)
         item.weekend_days = _weekend(item.weekend_days + tuple(d for d, _h in outside))
     f.changes = list(changes.values())
-    for uid, person_spans in spans.items():
-        for s, e in ooh.merge(person_spans):
-            f.ooh_hours += [Item(uid, d, hours=h) for d, h in ooh.out_of_hours(s, e, holidays, start_h, end_h)]
+    f.in_hours = [item for key, item in inside.items() if key not in changes]
 
 
 def unmatched_names(db: Session) -> List[str]:
@@ -220,6 +220,7 @@ class Period:
     end: dt.date            # inclusive
     label: str
     in_progress: bool = False
+    base: str = ""          # label without "... to Date"
 
     def has(self, d: dt.date) -> bool:
         return self.start <= d <= self.end
@@ -256,8 +257,9 @@ def periods(year: int, part: str, today: dt.date) -> Tuple[Period, Period]:
     else:
         cur, prev = _span(year, 1, 12, str(year)), _span(year - 1, 1, 12, str(year - 1))
     if cur.start <= today < cur.end:
-        cur = Period(cur.start, today, cur.label + " to date", True)
-        prev = Period(prev.start, _year_earlier(today), prev.label + " to the same day")
+        span = {"q": "Quarter", "m": "Month"}.get(part[:1], "Year") + " to Date"
+        cur = Period(cur.start, today, f"{cur.label} {span}", True, cur.label)
+        prev = Period(prev.start, _year_earlier(today), f"{prev.label} {span}", False, prev.label)
     return cur, prev
 
 
@@ -278,7 +280,7 @@ def buckets(gran: str, year: int, today: dt.date, first: Optional[dt.date]) -> L
     result = []
     for y, part in out:
         cur, prev = periods(y, part, today)
-        short = cur.label.replace(" to date", "")
+        short = cur.base or cur.label
         if part.startswith("m"):
             short = f"{short[:3]} {short[-2:]}"
         result.append((Period(cur.start, cur.end, short, cur.in_progress), prev))
@@ -304,13 +306,12 @@ def change(current: float, previous: float) -> Change:
     return Change("up" if pct > 0 else "down", f"{pct:+.0f}%")
 
 
-METRICS = (   # key, title, unit, source
-    ("oc_sessions", "On-call Sessions", "", lambda f: f.oncall_sessions, False),
-    ("oc_days", "On-call Days", "", lambda f: f.oncall_days, False),
-    ("ot_sessions", "Overtime Sessions", "", lambda f: f.overtime, False),
-    ("ot_hours", "Overtime Hours", "h", lambda f: f.overtime, True),
-    ("sn", "Expert Interventions (ServiceNow)", "", lambda f: [c for c in f.changes if c.uid in f.sn_people], False),
-    ("sn_hours", "Expert Out-of-Hours Hours (ServiceNow)", "h", lambda f: [h for h in f.ooh_hours if h.uid in f.sn_people], True),
+METRICS = (   # code, title, unit, column of the page, source, counted in hours
+    ("oncall", "On-call - Total Count", "", "oncall", lambda f: f.oncall_sessions, False),
+    ("ot", "Overtime - Total Interventions", "", "overtime", lambda f: f.overtime, False),
+    ("ot_hours", "Overtime - Total Hours Spent", "h", "overtime", lambda f: f.overtime, True),
+    ("sn", "Overtime - Intervention Count for Experts", "", "overtime",
+     lambda f: [c for c in f.changes if c.uid in f.sn_people], False),
 )
 
 
@@ -323,9 +324,10 @@ def totals(items: List[Item], period: Period, by_hours: bool = False, key=lambda
 
 
 def statistics(f: Facts, cur: Period, prev: Period) -> List[dict]:
-    """One block per metric: grand total, per team and per person, each as (name, current, year earlier)."""
+    """One block per metric: grand total, per team and per person, each as (name, current, year earlier).
+    `person_teams` names the team of each row of `people`."""
     out = []
-    for code, title, unit, source, by_hours in METRICS:
+    for code, title, unit, column, source, by_hours in METRICS:
         items = source(f)
         now, before = totals(items, cur, by_hours), totals(items, prev, by_hours)
         people = [(f.people[u].full_name, f.team(u), now.get(u, 0), before.get(u, 0)) for u in set(now) | set(before)]
@@ -334,7 +336,8 @@ def statistics(f: Facts, cur: Period, prev: Period) -> List[dict]:
         for _name, t, a, b in people:
             teams[t][0] += a
             teams[t][1] += b
-        out.append({"code": code, "title": title, "unit": unit, "total": sum(now.values()), "before": sum(before.values()),
+        out.append({"code": code, "title": title, "unit": unit, "column": column,
+                    "person_teams": [t for _n, t, _a, _b in people], "total": sum(now.values()), "before": sum(before.values()),
                     "people": [(n, a, b) for n, _t, a, b in people],
                     "teams": sorted(((t, a, b) for t, (a, b) in teams.items()), key=lambda r: (-r[1], -r[2], r[0].lower()))})
     return out
