@@ -126,6 +126,14 @@ def test_periods_and_growth():
     assert rep.change(3, 2).direction == "up" and rep.change(1, 2).text == "-50%" and rep.change(1, 0).text == "new"
 
 
+def test_trend_steps_follow_the_period():
+    today = dt.date(2026, 5, 20)
+    labels = lambda gran, part: [p.label for p, _ in rep.buckets(gran, 2026, today, dt.date(2025, 1, 1), part)]
+    assert labels("month", "q2") == ["Apr 26", "May 26"]
+    assert labels("quarter", "q1") == ["Q1 2026"] and labels("year", "q1") == ["Q1 2025", "Q1 2026"]
+    assert len(labels("month", "y")) == 12
+
+
 def test_pages_scope_and_csv(browser, db, users):
     _seed(db, users)
     _dataset(db, [("=CHG2", "Bob Test", "CVE fix", "2026-03-14 10:00:00", "2026-03-14 11:00:00")])
@@ -133,6 +141,10 @@ def test_pages_scope_and_csv(browser, db, users):
     q = "year=2026&part=m3"
     stats = mgr.get(f"/reporting/statistics?{q}").text
     assert "Alice Test" in stats and "style=" not in stats
+    for label in ("Statistics", "Interventions", "Weekends Worked", "Vulnerability Management"):
+        assert f">{label}</a>" in stats
+    weekends = mgr.get(f"/reporting/trends?tab=weekends&{q}").text
+    assert "Weekends Worked Per Month" in weekends and 'name="part"' in weekends and "<path" in weekends
     for tab in ("interventions", "weekends", "vulnerability"):
         for gran in ("month", "quarter", "year"):
             page = mgr.get(f"/reporting/trends?tab={tab}&gran={gran}&{q}")

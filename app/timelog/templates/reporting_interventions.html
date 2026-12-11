@@ -1,6 +1,7 @@
 {% extends "_report_base.html" %}
 {% from "_report_macros.html" import legend, columns_svg, donut_svg, trend_table %}
 {% block report %}
+<p class="muted">{{ cur.label }}, compared with {{ prev.label }}.</p>
 <section class="card">
   <h2>Interventions - Overtime</h2>
   {{ legend(year_series) }}
@@ -12,7 +13,7 @@
   {{ legend(mix_series) }}
   <div class="report-side">
     <div>{{ columns_svg(mix, "Interventions per period, Experts and Officers") }}</div>
-    <div><h3>All Periods Shown</h3>{{ donut_svg(share, "Share of interventions per role") }}</div>
+    <div><h3>{{ cur.label }}</h3>{{ donut_svg(share, "Share of interventions per role") }}</div>
   </div>
 </section>
 <section class="card">

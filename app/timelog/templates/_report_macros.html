@@ -56,6 +56,12 @@
 </svg>
 {%- endmacro %}
 
+{% macro pie_svg(c, label) -%}
+{{ svg_open(c, label) }}
+  {% for a in c.slices %}<path class="{{ a.css }}" d="{{ a.d }}"><title>{{ a.title }}</title></path>{% if a.label %}<text class="axis name" x="{{ a.tx }}" y="{{ a.ty }}" text-anchor="{{ a.anchor }}">{{ a.label }}</text><text class="axis" x="{{ a.tx }}" y="{{ a.ty + 13 }}" text-anchor="{{ a.anchor }}">{{ a.share }}</text>{% endif %}{% endfor %}
+</svg>
+{%- endmacro %}
+
 {% macro trend_table(rows, unit) -%}
 <details class="details-toggle"><summary>Table</summary>
 <div class="table-wrap"><table class="table">

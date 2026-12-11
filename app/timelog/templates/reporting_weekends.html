@@ -1,14 +1,16 @@
 {% extends "_report_base.html" %}
-{% from "_report_macros.html" import legend, delta, hbars_svg, columns_svg %}
+{% from "_report_macros.html" import legend, delta, hbars_svg, columns_svg, pie_svg %}
 {% from "_macros.html" import empty_state %}
 {% block report %}
 <p class="muted">Weekends with work done: {{ cur.label }}, compared with {{ prev.label }}. A team's figure adds up its members' weekends.</p>
 <section class="card">
-  <h2>Weekends Worked Per Year</h2>
-  {{ columns_svg(year_chart, "Weekends worked per year") }}
+  <h2>Weekends Worked Per Month</h2>
+  <div class="report-side">
+    <div>{{ legend(year_series) }}{{ columns_svg(month_chart, "Weekends worked per month") }}</div>
+    <div><h3>Split Over {{ cur.label }}</h3>{% if pie %}{{ pie_svg(pie, "Share of the weekends worked per month") }}{{ legend(quarters) }}{% else %}{{ empty_state("No weekend work.") }}{% endif %}</div>
+  </div>
 </section>
-<div class="report-split">
-  {% for g in groups %}
+{% for g in groups %}
   <section class="card">
     <h2>{{ g.title }}</h2>
     {% if g.rows %}
@@ -22,6 +24,5 @@
     </details>
     {% else %}{{ empty_state("No weekend work recorded.") }}{% endif %}
   </section>
-  {% endfor %}
-</div>
+{% endfor %}
 {% endblock %}

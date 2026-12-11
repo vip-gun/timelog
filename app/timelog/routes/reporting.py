@@ -18,7 +18,9 @@ from ..web import render
 
 router = APIRouter()
 TABS = {"interventions": "Interventions", "weekends": "Weekends Worked", "vulnerability": "Vulnerability Management"}
-GRANULARITY = {"month": "Months (last 12)", "quarter": "Quarters (last 8)", "year": "Years"}
+VIEWS = {"statistics": "Statistics", **TABS}      # the side menu
+TRENDED = ("interventions", "vulnerability")        # views with a choice of trend steps
+GRANULARITY = {"month": "Months", "quarter": "Quarters", "year": "Years"}
 MAX_ITEMS_SHOWN = 500
 NOW, EARLIER = "c1", "c0"
 EXPERTS, OFFICERS = ("c2", "Experts, managers (ServiceNow)"), ("c1", "Officers (overtime)")
@@ -31,7 +33,7 @@ def _allowed(db: Session, me: User) -> None:
         raise HTTPException(status_code=404, detail="Not found")
 
 
-def _context(db: Session, me: User, team: str, status: str, year: Optional[int], part: str) -> dict:
+def _context(db: Session, me: User, team: str, status: str, year: Optional[int], part: str, gran: str = "month") -> dict:
     _allowed(db, me)
     today = dt.date.today()
     status = status if status in rep.STATUS_SETS else "all"
@@ -44,10 +46,12 @@ def _context(db: Session, me: User, team: str, status: str, year: Optional[int],
         years.append(today.year - 1)
     year = year if year in years else today.year
     cur, prev = rep.periods(year, part, today)
+    gran = gran if gran in GRANULARITY else "month"
     colours = charts.team_colours(facts.teams)
     return {"facts": facts, "teams": facts.teams, "colours": colours,
             "team_series": [(colours[t], t) for t in facts.teams if not team or t == team], "team": team, "status": status, "year": year, "years": years,
-            "part": part, "parts": rep.PARTS, "cur": cur, "prev": prev, "change": rep.change, "today_date": today}
+            "part": part, "parts": rep.PARTS, "gran": gran, "granularity": GRANULARITY, "views": VIEWS,
+            "trended": TRENDED, "cur": cur, "prev": prev, "change": rep.change, "today_date": today}
 
 
 @router.get("/reporting")
@@ -58,37 +62,36 @@ def index(me: User = Depends(current_user), db: Session = Depends(get_db)):
 
 @router.get("/reporting/statistics")
 def statistics(request: Request, team: str = "", status: str = "all", year: Optional[int] = None, part: str = "y",
-               me: User = Depends(current_user), db: Session = Depends(get_db)):
-    ctx = _context(db, me, team, status, year, part)
+               gran: str = "month", me: User = Depends(current_user), db: Session = Depends(get_db)):
+    ctx = _context(db, me, team, status, year, part, gran)
     facts, cur, prev = ctx["facts"], ctx["cur"], ctx["prev"]
     blocks = rep.statistics(facts, cur, prev)
     colours = ctx["colours"]
     for b in blocks:
         unit = b["unit"]
-        b["team_chart"] = _bars([(n, a, z, colours.get(n, "c0")) for n, a, z in b["teams"]], cur)
+        b["team_chart"] = _bars([(n, a, z, colours.get(n, "c0")) for n, a, z in b["teams"]], cur, charts.HALF)
         b["person_chart"] = _bars([(n, a, z, colours.get(t, "c0")) for (n, a, z), t in zip(b["people"], b["person_teams"])], cur)
         b["donut"] = charts.donut([(n, a, colours.get(n, "c0")) for n, a, _z in b["teams"]], unit)
     work = rep.worked(facts)
     weekends = {"title": "Weekends Worked", "unit": "", "total": sum(rep.weekends(work, cur).values()),
                 "before": sum(rep.weekends(work, prev).values())}
     tiles = [weekends] + [b for b in blocks if b["column"] == "overtime"]
-    return render(request, "reporting_statistics.html", {**ctx, "section": "statistics", "blocks": blocks, "tiles": tiles})
+    return render(request, "reporting_statistics.html", {**ctx, "view": "statistics", "blocks": blocks, "tiles": tiles})
 
 
-def _bars(rows: list, cur) -> dict:
+def _bars(rows: list, cur, width: int = charts.FULL) -> dict:
     """rows = [(name, now, year earlier, colour)]."""
-    return charts.hbars([(n, a, z, css, rep.change(a, z)) for n, a, z, css in rows], cur.label)
+    return charts.hbars([(n, a, z, css, rep.change(a, z)) for n, a, z, css in rows], cur.label, width)
 
 
 @router.get("/reporting/trends")
 def trends(request: Request, tab: str = "interventions", gran: str = "month", team: str = "", status: str = "all",
            year: Optional[int] = None, part: str = "y", me: User = Depends(current_user), db: Session = Depends(get_db)):
-    ctx = _context(db, me, team, status, year, part)
+    ctx = _context(db, me, team, status, year, part, gran)
     tab = tab if tab in TABS else "interventions"
-    gran = gran if gran in GRANULARITY else "month"
-    ctx.update(section="trends", tab=tab, tabs=TABS, gran=gran, granularity=GRANULARITY)
+    ctx.update(view=tab)
     facts, today = ctx["facts"], ctx["today_date"]
-    spans = rep.buckets(gran, ctx["year"], today, facts.first_date)
+    spans = rep.buckets(ctx["gran"], ctx["year"], today, facts.first_date, ctx["part"])
     ctx.update({"interventions": _interventions, "weekends": _weekends, "vulnerability": _vulnerability}[tab](ctx, spans))
     return render(request, f"reporting_{tab}.html", ctx)
 
@@ -140,13 +143,24 @@ def _weekends(ctx: dict, spans) -> dict:
                       key=lambda r: (-r["now"], -r["before"], r["name"].lower()))
         groups.append({"title": title, "who": who, "rows": rows,
                        "chart": _bars([(r["name"], r["now"], r["before"], r["css"]) for r in rows], cur) if rows else None})
-    totals = [sum(rep.weekends(work, p).values()) for p in history]
-    year_chart = charts.columns([p.label for p in history], [(NOW, "Weekends worked")], [(v,) for v in totals],
-                                changes=[None] + [rep.change(b, a) for a, b in zip(totals, totals[1:])], ylabel="Weekends")
-    # a running year is not comparable with a complete one
-    if history and history[-1].in_progress:
-        year_chart["notes"] = [n for n in year_chart["notes"] if n["x"] != year_chart["xlabels"][-1]["x"]]
-    return {"groups": groups, "history": [p.label for p in history], "year_chart": year_chart}
+    return {"groups": groups, "history": [p.label for p in history], **_monthly_weekends(ctx, work)}
+
+
+def _monthly_weekends(ctx: dict, work: list) -> dict:
+    """Weekends worked in each month of the selected period, and how they spread over it."""
+    spans = rep.months(ctx["year"], ctx["part"], ctx["today_date"])
+    values = [(sum(rep.weekends(work, m).values()), sum(rep.weekends(work, before).values())) for m, before in spans]
+    chart = charts.columns([m.label for m, _ in spans], _year_series(), values,
+                           changes=[rep.change(a, b) for a, b in values], ylabel="Weekends", width=charts.WIDE)
+    quarter = [(m.start.month - 1) // 3 + 1 for m, _ in spans]
+    slices = [(rep.MONTHS[m.start.month - 1], now, f"c{q}") for (m, _), (now, _b), q in zip(spans, values, quarter)]
+    total = sum(now for now, _b in values)
+    quarters = []
+    for q in sorted(set(quarter)):
+        count = sum(now for (now, _b), of in zip(values, quarter) if of == q)
+        quarters.append((f"c{q}", f"Q{q}: {count}" + (f" ({count / total:.0%})" if total else "")))
+    return {"month_chart": chart, "pie": charts.pie(slices) if total else None, "quarters": quarters,
+            "year_series": _year_series()}
 
 
 def _groups(f, items_by_series: list, series: list, period) -> list:

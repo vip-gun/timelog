@@ -8,31 +8,29 @@
   <div class="stat"><span class="label">{{ t.title }}</span><span class="value">{{ num(t.total) }}{% if t.unit %}<span class="unit">{{ t.unit }}</span>{% endif %}</span><span class="small">{{ delta(change(t.total, t.before)) }} <span class="muted">was {{ num(t.before) }}</span></span></div>
   {% endfor %}
 </div>
-<div class="report-split">
-  {% for column, heading in [("oncall", "On-call"), ("overtime", "Overtime")] %}
-  <div>
-    <h2 class="split-head">{{ heading }}</h2>
-    {% for b in blocks if b.column == column %}
-    <section class="card" id="{{ b.code }}">
-      <h2>{{ b.title }}</h2>
-      {% if b.people %}
-      <h3>Share Per Team</h3>
-      {{ donut_svg(b.donut, b.title ~ " share per team") }}
-      {% for sub, rows, chart, who in [("Per Team", b.teams, b.team_chart, "Team"), ("Per Person", b.people, b.person_chart, "Person")] %}
-      <h3>{{ sub }}</h3>
-      {% if who == "Person" %}{{ legend(team_series) }}{% endif %}
-      {{ hbars_svg(chart, b.title ~ " " ~ sub|lower) }}
-      <details class="details-toggle"><summary>Table</summary>
-        <div class="table-wrap"><table class="table">
-          <thead><tr><th scope="col">{{ who }}</th><th scope="col" class="r">{{ cur.label }}</th><th scope="col" class="r">{{ prev.label }}</th><th scope="col" class="r">Change</th></tr></thead>
-          <tbody>{% for name, now, before in rows %}<tr><th scope="row">{{ name }}</th><td class="r">{{ num(now) }}</td><td class="r">{{ num(before) }}</td><td class="r">{{ delta(change(now, before)) }}</td></tr>{% endfor %}</tbody>
-        </table></div>
-      </details>
-      {% endfor %}
-      {% else %}{{ empty_state("Nothing recorded for these periods.") }}{% endif %}
-    </section>
-    {% endfor %}
+{% for column, heading in [("oncall", "On-call"), ("overtime", "Overtime")] %}
+<h2 class="split-head {{ column }}">{{ heading }}</h2>
+{% for b in blocks if b.column == column %}
+<section class="card" id="{{ b.code }}">
+  <h2>{{ b.title }}</h2>
+  {% if b.people %}
+  <div class="report-pair">
+    <div><h3>Share Per Team</h3>{{ donut_svg(b.donut, b.title ~ " share per team") }}</div>
+    <div><h3>Per Team</h3>{{ hbars_svg(b.team_chart, b.title ~ " per team") }}</div>
   </div>
-  {% endfor %}
-</div>
+  <h3>Per Person</h3>
+  {{ legend(team_series) }}
+  {{ hbars_svg(b.person_chart, b.title ~ " per person") }}
+  <details class="details-toggle"><summary>Table</summary>
+    {% for rows, who in [(b.teams, "Team"), (b.people, "Person")] %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">{{ who }}</th><th scope="col" class="r">{{ cur.label }}</th><th scope="col" class="r">{{ prev.label }}</th><th scope="col" class="r">Change</th></tr></thead>
+      <tbody>{% for name, now, before in rows %}<tr><th scope="row">{{ name }}</th><td class="r">{{ num(now) }}</td><td class="r">{{ num(before) }}</td><td class="r">{{ delta(change(now, before)) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endfor %}
+  </details>
+  {% else %}{{ empty_state("Nothing recorded for these periods.") }}{% endif %}
+</section>
+{% endfor %}
+{% endfor %}
 {% endblock %}

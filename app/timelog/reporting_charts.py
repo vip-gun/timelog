@@ -9,7 +9,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 Series = Tuple[str, str]      # (css class, legend name)
 SLOTS = 8
-HALF, FULL, WIDE, SIDE = 560, 1180, 840, 320      # widths in px, matching the page layout
+HALF, FULL, WIDE, SIDE = 465, 950, 640, 300        # widths in px, matching the page layout (side menu + content)
 
 
 def team_colours(teams: Sequence[str]) -> Dict[str, str]:
@@ -145,3 +145,27 @@ def donut(items: Sequence[tuple], unit: str = "", width: int = HALF) -> dict:
     height = max([188] + [row["y"] + 18 for row in legend])
     return {"w": width, "h": height, "cx": cx, "cy": cy, "arcs": arcs, "legend": legend, "total": f"{fmt(total)}{unit}",
             "value_x": width - 8}
+
+
+def pie(items: Sequence[tuple], width: int = SIDE) -> dict:
+    """items = [(label, value, css)]: a full pie, each slice named with its share around it."""
+    items = [i for i in items if i[1] > 0]
+    total = sum(i[1] for i in items)
+    r, cx, cy = 84, width / 2, 128
+    slices, angle = [], -math.pi / 2
+
+    def point(radius, a):
+        return f"{cx + radius * math.cos(a):.2f} {cy + radius * math.sin(a):.2f}"
+
+    for label, value, css in items:
+        share = value / total
+        sweep = min(share, 0.9999) * 2 * math.pi
+        end, mid = angle + sweep, angle + sweep / 2
+        side = math.cos(mid)
+        slices.append({"css": css, "title": f"{label}: {fmt(value)} ({share:.0%})",
+                       "d": f"M {cx:.2f} {cy} L {point(r, angle)} A {r} {r} 0 {int(sweep > math.pi)} 1 {point(r, end)} Z",
+                       "label": label if share >= 0.04 else "", "share": f"{share:.0%}",
+                       "tx": round(cx + (r + 14) * side, 1), "ty": round(cy + (r + 18) * math.sin(mid), 1),
+                       "anchor": "middle" if abs(side) < 0.35 else "start" if side > 0 else "end"})
+        angle = end
+    return {"w": width, "h": 258, "slices": slices}

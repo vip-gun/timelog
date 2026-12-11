@@ -1,41 +1,39 @@
 {% extends "base.html" %}
 {% block title %}Reporting{% endblock %}
 {% block content %}
+{% set filters %}gran={{ gran }}&year={{ year }}&part={{ part }}&team={{ team|urlencode }}&status={{ status }}{% endset %}
 <div class="page-head">
-  <div><span class="eyebrow">Reporting</span><h1>{{ "Statistics" if section == "statistics" else "Trends" }}</h1></div>
+  <div><span class="eyebrow">Reporting</span><h1>{{ views[view] }}</h1></div>
 </div>
-<nav class="subnav" aria-label="Reporting sections">
-  <a href="/reporting/statistics" class="{{ 'active' if section == 'statistics' }}">Statistics</a>
-  <a href="/reporting/trends" class="{{ 'active' if section == 'trends' }}">Trends</a>
-</nav>
-{% set show_period = section == "statistics" or tab != "interventions" %}
-<section class="card">
-  <form method="get" action="/reporting/{{ section }}" class="inline-form report-filters">
-    {% if section == "trends" %}<input type="hidden" name="tab" value="{{ tab }}">
-    <label>Trend by
-      <select name="gran" data-autosubmit>{% for k, v in granularity.items() %}<option value="{{ k }}" {% if k == gran %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
-    </label>{% endif %}
-    <label>Year
-      <select name="year" data-autosubmit>{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
-    </label>
-    {% if show_period %}
-    <label>Period
-      <select name="part" data-autosubmit>{% for k, v in parts %}<option value="{{ k }}" {% if k == part %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
-    </label>
-    {% endif %}
-    <label>Team
-      <select name="team" data-autosubmit><option value="">All teams</option>{% for t in teams %}<option value="{{ t }}" {% if t == team %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
-    </label>
-    <label>Sheets
-      <select name="status" data-autosubmit><option value="all" {% if status == "all" %}selected{% endif %}>Submitted and approved</option><option value="approved" {% if status == "approved" %}selected{% endif %}>Approved only</option></select>
-    </label>
-    <noscript><button class="btn btn-ghost">Apply</button></noscript>
-  </form>
-</section>
-{% if section == "trends" %}
-<nav class="subnav" aria-label="Trend views">
-  {% for k, v in tabs.items() %}<a href="/reporting/trends?tab={{ k }}&gran={{ gran }}&year={{ year }}&part={{ part }}&team={{ team|urlencode }}&status={{ status }}" class="{{ 'active' if tab == k }}">{{ v }}</a>{% endfor %}
-</nav>
-{% endif %}
-{% block report %}{% endblock %}
+<div class="report-layout">
+  <nav class="report-menu" aria-label="Reporting views">
+    {% for k, v in views.items() %}<a href="/reporting/{{ 'statistics?' if k == 'statistics' else 'trends?tab=' ~ k ~ '&' }}{{ filters|safe }}" class="{{ 'active' if view == k }}">{{ v }}</a>{% endfor %}
+  </nav>
+  <div class="report-body">
+    <section class="card">
+      <form method="get" action="/reporting/{{ 'statistics' if view == 'statistics' else 'trends' }}" class="report-filters">
+        {% if view != "statistics" %}<input type="hidden" name="tab" value="{{ view }}">{% endif %}
+        <label>Year
+          <select name="year" data-autosubmit>{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+        </label>
+        <label>Period
+          <select name="part" data-autosubmit>{% for k, v in parts %}<option value="{{ k }}" {% if k == part %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+        </label>
+        <label>Team
+          <select name="team" data-autosubmit><option value="">All teams</option>{% for t in teams %}<option value="{{ t }}" {% if t == team %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+        </label>
+        <label>Sheets
+          <select name="status" data-autosubmit><option value="all" {% if status == "all" %}selected{% endif %}>Submitted + approved</option><option value="approved" {% if status == "approved" %}selected{% endif %}>Approved only</option></select>
+        </label>
+        {% if view in trended %}
+        <label>Trend by
+          <select name="gran" data-autosubmit>{% for k, v in granularity.items() %}<option value="{{ k }}" {% if k == gran %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+        </label>
+        {% else %}<input type="hidden" name="gran" value="{{ gran }}">{% endif %}
+        <noscript><button class="btn btn-ghost">Apply</button></noscript>
+      </form>
+    </section>
+    {% block report %}{% endblock %}
+  </div>
+</div>
 {% endblock %}

@@ -263,28 +263,37 @@ def periods(year: int, part: str, today: dt.date) -> Tuple[Period, Period]:
     return cur, prev
 
 
-def buckets(gran: str, year: int, today: dt.date, first: Optional[dt.date]) -> List[Tuple[Period, Period]]:
-    """Trend buckets ending with `year` (today's bucket for the current year), each with its year-earlier twin."""
+def _bucket(year: int, part: str, today: dt.date) -> Tuple[Period, Period]:
+    cur, prev = periods(year, part, today)
+    short = cur.base or cur.label
+    if part.startswith("m"):
+        short = f"{short[:3]} {short[-2:]}"
+    return Period(cur.start, cur.end, short, cur.in_progress), prev
+
+
+def months(year: int, part: str, today: dt.date) -> List[Tuple[Period, Period]]:
+    """The months of the selected period that have started, each with the same month a year earlier."""
+    cur, _prev = periods(year, part, today)
+    return [_bucket(year, f"m{m}", today) for m in range(cur.start.month, cur.end.month + 1)
+            if dt.date(year, m, 1) <= today]
+
+
+def buckets(gran: str, year: int, today: dt.date, first: Optional[dt.date], part: str = "y") -> List[Tuple[Period, Period]]:
+    """Trend buckets, each with its year-earlier twin.
+
+    Whole year: the last 12 months or 8 quarters ending with `year`, or the years themselves. A selected quarter or month
+    limits the trend to it: its months, the period itself, or (by year) the same period of each year."""
     last_month = today.month if year >= today.year else 12
-    out = []
+    years = list(range(min(max(first.year if first else year, year - 4), year), year + 1))
+    if gran == "year":
+        return [_bucket(y, part, today) for y in years]
+    if part != "y":
+        return months(year, part, today) if gran == "month" else [_bucket(year, part, today)]
     if gran == "quarter":
         q = year * 4 + (last_month - 1) // 3
-        for i in range(q - 7, q + 1):
-            out.append((i // 4, f"q{i % 4 + 1}"))
-    elif gran == "year":
-        low = max(first.year if first else year, year - 4)
-        out = [(y, "y") for y in range(min(low, year), year + 1)]
-    else:
-        m = year * 12 + last_month - 1
-        out = [(i // 12, f"m{i % 12 + 1}") for i in range(m - 11, m + 1)]
-    result = []
-    for y, part in out:
-        cur, prev = periods(y, part, today)
-        short = cur.base or cur.label
-        if part.startswith("m"):
-            short = f"{short[:3]} {short[-2:]}"
-        result.append((Period(cur.start, cur.end, short, cur.in_progress), prev))
-    return result
+        return [_bucket(i // 4, f"q{i % 4 + 1}", today) for i in range(q - 7, q + 1)]
+    m = year * 12 + last_month - 1
+    return [_bucket(i // 12, f"m{i % 12 + 1}", today) for i in range(m - 11, m + 1)]
 
 
 # ---------------------------------------------------------------- figures
