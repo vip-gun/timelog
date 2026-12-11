@@ -152,6 +152,7 @@ class OohIntervention(Base):
     number: Mapped[str] = mapped_column(String(64), default="")      # ServiceNow change request number
     person: Mapped[str] = mapped_column(String(128))
     description: Mapped[str] = mapped_column(String(200), default="")
+    details: Mapped[str] = mapped_column(Text, default="")            # long description, searched for keywords
     start: Mapped[dt.datetime] = mapped_column(DateTime)
     end: Mapped[dt.datetime] = mapped_column(DateTime)
 
@@ -321,7 +322,11 @@ SETTING_SIGNATURE_REQUIRED = "signature_required"  # employees sign when submitt
 SETTING_PAYROLL_CUTOFF = "payroll_cutoff_day"  # Finance cut-off: day of the following month (env default: 5)
 SETTING_ONCALL_WEEK_START = "oncall_week_start"  # weekday 0-6 the on-call rotation starts on (env default: Friday)
 SETTING_ONCALL_HANDOVER = "oncall_handover"  # HH:MM of the handover, shown to employees (days are booked whole)
-SETTING_DEFAULTS = {SETTING_ONCALL_HANDOVER: "18:00", SETTING_SHOW_AMOUNTS: "1", SETTING_TIL_ENABLED: "1", SETTING_SIGNATURE_REQUIRED: "0"}
+SETTING_SN_BIZ_START = "servicenow_biz_start"  # business day of the ServiceNow figures (hours, default 9-18)
+SETTING_SN_BIZ_END = "servicenow_biz_end"
+SETTING_MAINTENANCE_ENABLED = "maintenance_enabled"  # banner + read-only for everyone but administrators
+SETTING_MAINTENANCE_MESSAGE = "maintenance_message"  # optional text added to the banner
+SETTING_DEFAULTS = {SETTING_SN_BIZ_START: "9", SETTING_SN_BIZ_END: "18", SETTING_ONCALL_HANDOVER: "18:00", SETTING_SHOW_AMOUNTS: "1", SETTING_TIL_ENABLED: "1", SETTING_SIGNATURE_REQUIRED: "0"}
 
 
 class PayrollRun(Base):

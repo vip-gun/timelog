@@ -1,0 +1,21 @@
+{% extends "_report_base.html" %}
+{% from "_report_macros.html" import legend, columns_svg, trend_table %}
+{% block report %}
+<section class="card">
+  <h2>Overtime Interventions</h2>
+  {{ legend([("s-a", "Period"), ("s-b", "Same period a year earlier")]) }}
+  {{ columns_svg(chart, "Overtime interventions per period") }}
+  {{ trend_table(rows, "Interventions") }}
+</section>
+<section class="card">
+  <h2>Who The Interventions Come From</h2>
+  {{ legend(mix_series) }}
+  {{ columns_svg(mix, "Interventions per period, Experts and Officers") }}
+</section>
+<section class="card">
+  <h2>Officers: Overtime Hours</h2>
+  {{ legend([("s-a", "Period"), ("s-b", "Same period a year earlier")]) }}
+  {{ columns_svg(hours_chart, "Officers' overtime hours per period") }}
+  {{ trend_table(hours, "Hours") }}
+</section>
+{% endblock %}

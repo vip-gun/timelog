@@ -89,12 +89,15 @@ def csrf_token(request: Request) -> str:
     return token
 
 
-async def verify_csrf(request: Request) -> None:
+async def verify_csrf(request: Request, db: Session = Depends(get_db)) -> None:
     form = await request.form()
     sent = form.get("csrf_token") or request.headers.get("x-csrf-token") or ""
     expected = request.session.get("csrf") or ""
     if not expected or not hmac.compare_digest(str(sent), expected):
         raise HTTPException(status_code=400, detail="Invalid or missing CSRF token. Reload the page and retry.")
+    from .maintenance import refuse_if_locked
+
+    refuse_if_locked(request, db)
 
 
 def login_session(request: Request, user: User) -> None:

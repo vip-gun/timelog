@@ -22,6 +22,7 @@
     <form method="post" action="/login" class="login">
       <span class="eyebrow">Welcome back</span>
       <h2>Sign in</h2>
+      {% if maintenance %}<div class="banner banner-error" role="status"><strong>Maintenance in progress.</strong> Timelog is read-only. {{ maintenance.message }}</div>{% endif %}
       {% if error %}<div class="banner banner-error">{{ error }}</div>{% endif %}
       <input type="hidden" name="csrf_token" value="{{ csrf }}">
       <input type="hidden" name="next" value="{{ next }}">

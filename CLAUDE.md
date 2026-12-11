@@ -81,6 +81,11 @@ A weekend day that is also a holiday counts in HL121 only (never HL130).
   through `sync_user(login=False)` before the other fields; local accounts and users not found are skipped and listed; a directory outage aborts the batch). Users that would break a rule (hierarchy cycle, Expert in an overtime-only team) are
   skipped and listed; the rest are applied (one commit per user). "Lock" (default on) sets `manager_locked` / `team_locked` for LDAP users so
   the next login does not overwrite the change (`users.team_locked`, honoured by `ldap_auth._upsert`). Audited (`users_bulk_update`).
+- **Maintenance mode** (Admin › Settings, `maintenance.py`, `app_settings` keys `maintenance_enabled` / `maintenance_message`,
+  default off): a banner with the optional message (≤ 500 chars) on every page including sign-in, and **read-only for everyone but
+  administrators**. Enforced in `security.verify_csrf` (every POST), which redirects back with an error; allowed POSTs: login,
+  logout, theme, dismissing a notice. On-call and overtime pages also render read-only
+  (`sheet_permissions(locked=…)`). On/off switch only, no schedule. Audited (`maintenance_update`).
 - **Grades**: on-call daily rates are configurable **per grade** (`grades` table). Each user has a grade (falls back to the
   default grade).
 - **On-call amount per day** = `rate[grade][day_type] × (2 if expert and intervention else 1)`.
@@ -106,9 +111,30 @@ A weekend day that is also a holiday counts in HL121 only (never HL130).
     (`workflow.oncall_dates`, any sheet status, across months). Detected when the entry is added and **re-detected at
     submission** (`recompute_overtime`). The form shows a live "on-call day" hint (`data-oncall-dates`).
 - **History import / backfill** (Admin › Import History, `GET|POST /admin/import`, `history_import.py`, `templates/admin/import.html`, admin only): upload the **on-call** and/or **overtime workbook(s)** (several files per kind, up to 40; the Payroll page gives one per month; **a workbook may also hold one sheet per month**, every sheet is read and its month comes from the dates in its header, not from its name) in the layout of the Finance exports (`export_finance.py`; tabs = work months; on-call: dates in row 3 D..AH, one row per employee, "- Incidents/calls" row = Expert intervention, rates from the pricing block; overtime: month in A2, dates in row 2, last name / first name / Paid-TIL, hours per day, night hours AN..AQ, TIL credit AR/AX; "(late)" tabs are skipped with a warning). Names are matched to users (first+last, last+first, display name, username; unknown or ambiguous = skipped and listed). Each tab/employee becomes a sheet **already approved and marked sent to Finance** (payroll period = work month, `payroll_runs` created or extended, decided_by = the admin, comment "Imported from a Finance workbook (history)", no notices/e-mails); existing sheets of that user/kind/month are never touched; Management users, Expert overtime and teams without on-call are skipped. On-call: day type from the holiday table, amount doubled for an Expert incident. **Overtime times are unknown**: each day is one entry from 00:00 of the length of the hours (description says "times unknown"); night hours per day type and the TIL credit are spread over that type's days so the sheet totals equal the workbook. A **dry run** (default on) shows the result without saving; one audit entry `history_import`. Closed periods stay closed, so the imported months can no longer receive new approvals.
-- **Statistics charts** (`/team`, `stats_charts.py`, `templates/_chart_blocks.html`, shared with the Analysis page): a **vertical menu on the left with three sub-tabs** (`?group=overview|experts|officers`, default Overview; `non-experts` is accepted as an alias for officers): **Overview** (the four stat tiles, the "Work done" table and the late claims), then **Experts** and **Officers** with the charts. The month navigation and the months / sheets / team filters sit above the menu and apply to every tab. The chart tabs are built from what is **logged in Timelog** for the people in the viewer's scope (team filter applies): **Officers** tab: **overtime hours** per person by day type (bars + table, monthly evolution, per-person trend on a shared scale, person x month table), **Experts** tab: **on-call days with an intervention** (Experts tick Intervention on the on-call sheet; a non-Expert's intervention is an overtime entry, so it is in the Officers tab; on-call days without an intervention are not charted), in days. Window = last 6/12/24 months ending at the selected month; sheets = submitted + approved, or approved only (`months`, `status` query parameters); drafts and rejected sheets are left out; by work month of the sheet. Charts are inline SVG (no JS, no inline style); every chart has **labelled axes** (titles "Hours" or "Days" and "Month" on the column charts, "Hours"/"Days" with a 0-100 % scale and "Person" on the bar chart).
-- **Analysis (out-of-hours report)** (`/analysis`, `/ooh` redirects with 301; `routes/ooh.py`, `ooh_report.py`, `templates/ooh.html`, nav "Analysis" after Statistics; managers and admins only, others 404): upload a **ServiceNow export** (`.xlsx` or `.csv`, ≤ `UPLOAD_MAX_MB` (25 MB by default), ≤ 50 000 rows) with the columns *Short description, Assigned to, Planned start date, Planned end date* (`YYYY-MM-DD hh:mm:ss` text or real Excel datetimes; header names case-insensitive). **Not stored unless asked**: the file is analysed in memory; tick "Save this data as a dataset" to keep it (see below). Each intervention is split per calendar day and classified with the holiday table (holiday wins over weekend): **business day = only the hours outside the working window** (form fields, default 09:00-18:00), Saturday / Sunday / public holiday = every hour. Overlapping interventions of one person are merged (no double count); rows without assignee/valid dates/end > start are skipped and listed; interventions > 24 h are flagged. **One upload, two result panes, Experts and Officers** (Officers = non-Experts): the export holds both populations, so there is **no per-tab upload**; the results come back in two panes switched from a **vertical menu on the left** (JS-free, `:target`; first pane shown by default). "Assigned to" is matched to Timelog users by name (`history_import.user_index/_find`: first+last, last+first, display name, username); the pane is **Experts for Expert-flagged users, managers (anyone with direct reports) and Management accounts** (they also do out-of-hours changes), **Officers for everybody else** (the Timelog name replaces the spelling in the file, so variants merge), names matching no single user are listed in a banner and left out of both). **Header names are not case sensitive** (also ignoring spacing, underscores/hyphens, a BOM and a trailing colon). The optional column **Number** (ServiceNow change request number; aliases "Change request number") is read as well, stored with saved datasets (`ooh_interventions.number`, editable on the dataset page) and shown with every item. **Clicking a chart opens the list of items behind it in a popup** (a `<button data-dialog>` around each chart opens a `<dialog class="chart-dialog">`, wired in `app.js`: Close button, Esc and a click on the backdrop close it; the bars and the monthly chart list all items of the pane, each per-person trend chart that person's items; first 500 shown). Statistics charts do the same with the logged overtime entries (ServiceNow # = `incident_ref`) or expert intervention days. A banner at the top states the **required columns** (Short description, Assigned to, Planned start date, Planned end date, `YYYY-MM-DD hh:mm:ss`). Saving a dataset stores **all** rows of the file; the split is applied when visualising (also for `/analysis/view?ids=`, which shows both panes). Output, all server-rendered inline SVG/tables (no JS, no inline style, dark-mode tokens `--t-W/SAT/SUN/H`, `--heat-*`): KPI tiles, stacked bars + table per person, monthly team columns, small multiples per person on one shared scale, person × month heat table, detail and skipped rows. Local time, no time-zone handling.
-  **Saved datasets** (tables `ooh_datasets` + `ooh_interventions`, included in Admin › Backup automatically): saving stores the valid rows (not the skipped ones) with a name, source file name, creator and time. `/analysis` lists them; tick several and **Visualise selected** (`/analysis/view?ids=`) to combine them (identical or overlapping intervals of one person are merged, so re-saved exports do not double count). `/analysis/datasets/<id>` shows the rows (100 per page, person filter) and, **for the creator or an administrator only** (others are read-only; a non-owner POST gets 404), allows rename, edit/delete/add a row (start/end `YYYY-MM-DD hh:mm:ss`, end after start) and delete the dataset (typed `DELETE`). Viewing is for managers and administrators. Audited: `ooh_save`, `ooh_rename`, `ooh_row_add|update|delete`, `ooh_delete`.
+- **Reporting** (nav "Reporting"; managers see the people below them, admins everyone; others 404): `routes/reporting.py`,
+  `reporting.py` (all counting rules), `reporting_charts.py` (inline SVG, no JS/inline style), `templates/reporting_*.html`.
+  `/team`, `/analysis`, `/ooh` redirect (301). No Overview tab: the team sheet status and late claims are at the bottom of **Approvals**.
+  - **Statistics**: per team and per person: on-call sessions (consecutive booked days; counted in the period of the first day) and
+    days, overtime sessions (one entry; halves split at midnight count once) and hours, Expert interventions and out-of-hours hours
+    from ServiceNow. Year + period (year/quarter/month), team, submitted+approved or approved only.
+  - **Trends**: *Interventions* (month: last 12, quarter: last 8, year: up to 5; against the previous bucket and the same period a
+    year earlier; Experts/Officers split; Officers' overtime hours), *Weekends worked* (Sat/Sun pair with overtime, an
+    out-of-hours change or an on-call intervention; on-call alone listed separately), *Vulnerability Management* (split, per team and
+    person, change numbers, CSV with formula-injection escaping). Growth is red, drop green, always with arrow and sign; a running
+    period is cut at today, compared with the same days a year earlier, and gets no step-to-step colour.
+  - **Intervention** = for Experts, managers (direct reports) and Management accounts one ServiceNow change per person with
+    out-of-hours time; for everybody else one overtime session. Never both for one person.
+  - **Vulnerability** = `vulnerabilit(y|ies)` or `CVE` (any case) in the title/description (SN short + long description, overtime
+    description/ServiceNow #, on-call comment), or an overtime ServiceNow # equal to a change identified as such.
+- **ServiceNow data** (Admin › ServiceNow data, `routes/servicenow.py`, `ooh_report.py`, tables `ooh_datasets` +
+  `ooh_interventions`; admin only): import `.xlsx`/`.csv` (≤ `UPLOAD_MAX_MB`, ≤ 50 000 rows, up to 40 files), rename, edit/add/delete
+  rows, delete a dataset (typed `DELETE`). Columns: Short description, Assigned to, Planned start date, Planned end date
+  (`YYYY-MM-DD hh:mm:ss`), optional Number and Description; header names ignore case and spaces/underscores/hyphens/dots, with
+  aliases (`REQUIRED`/`OPTIONAL`). Business hours (default 9-18, `servicenow_biz_start/end`) apply to all stored data: business day
+  = hours outside them, weekend/holiday = all. **Duplicates**: identical rows in a file are stored once; a file adding nothing is
+  not stored; at read time (`reporting.current_rows`) a change number is described by the latest dataset holding it, a row without
+  number takes that of an identical row, overlapping hours of a person are merged. Names are matched to users by name; unmatched
+  ones are listed on the page. Audited `ooh_*`.
 - **Overtime grid** (`/overtime/<y>/<m>`, `POST /overtime/<y>/<m>/save`, `workflow.save_overtime_rows`): the page shows a compact table with **one row per day** (date, From, To, [Comp.], ServiceNow #, Description of Intervention) from the oldest declarable day to today; "+" (JS) adds an extra row for another session the same day, "✕" clears a row. Save applies all rows at once, all or nothing: blank row = nothing (or deletes its saved entry), changed row = replaced, unchanged = kept, unposted entries untouched. It edits the latest sheet when draft/rejected, opens a supplementary sheet after an approval, and is hidden (read-only tables) while the sheet is submitted. `POST /overtime/entries` (single entry) remains as a plain endpoint. The overtime label for the ticket field is "ServiceNow #" (field `incident_ref`; on-call still says Incident #).
 - **Overtime entry** = date + start/end time in **15-minute steps** (`OVERTIME_STEP_MINUTES`, default 15, so the minimum
   entry is 15 min). The time fields are text inputs with a `<datalist>` of suggestions: the user may pick one or **type** it
@@ -167,8 +193,7 @@ approved ──reopen (admin only, audited, latest sheet of the month only)─�
   `signatures` row per sheet, each with its own digest). All or nothing: if one sheet is refused (e.g. unjustified weekend
   overtime) nothing is submitted. The submit panel is on both pages; the on-call page's "Save & submit" first saves the grid.
   Withdraw / reject / approve stay per sheet.
-- **Navigation** (`base.html`): Dashboard, On-call, Overtime, Approvals, Statistics (managers/admin; `/team`, `access.can_view_team`),
-  Analysis (managers/admin), Payroll (procurement/admin only), **User Guide** (everyone, adapts to role and team: no on-call parts for overtime-only teams, a "For managers" section for managers/admins; last item of the nav, just before Admin; outlined pill, `.guide-link`), then **Admin on the right, just before the user block**.
+- **Navigation** (`base.html`): Dashboard, On-call, Overtime, Approvals, Reporting (managers/admin; `access.can_view_team`), Payroll (procurement/admin only), **User Guide** (everyone, adapts to role and team: no on-call parts for overtime-only teams, a "For managers" section for managers/admins; last item of the nav, just before Admin; outlined pill, `.guide-link`), then **Admin on the right, just before the user block**.
 - **Month sync**: the month last viewed on the on-call or overtime page is kept in the session (`remember_month`); the nav links
   `/oncall` and `/overtime` open that month (else the current one). A "Go to Current Month" button returns to today's month; the arrows and month title stay on the right and the button sits **just left of the left arrow** (out of the flow), so showing it never moves them.
 - **Approver = the direct line manager, any manager above them in the chain (skip-level approval, `access.is_above`), or an admin.**
@@ -205,7 +230,7 @@ approved ──reopen (admin only, audited, latest sheet of the month only)─�
   submissions only get a flash with the approval deadline), payroll sent, still-waiting after a run.
 - **Finance exports** are per **payroll period** (all approved sheets with that payroll period: regular + late claims) and come in
   three downloads under **Payroll** (`routes/payroll.py`, IT Procurement or admin only, whole organisation; managers have no
-  downloads, their Statistics page is view-only):
+  downloads, their Reporting pages are view-only apart from the vulnerability CSV):
   - `/payroll/export/oncall` → `Y<yy>M<mm>_IT_OnCall.xlsx` and `/payroll/export/overtime` → `Y<yy>M<mm>_IT_Overtime.xlsx`
     (`export_finance.py`), in the **layout of the two reference workbooks**: the layouts are sanitized prototype tabs
     `app/timelog/export_templates/{oncall,overtime}_layout.xlsx` (formats, widths, merged cells, conditional formats, fixed headings;
@@ -234,7 +259,7 @@ approved ──reopen (admin only, audited, latest sheet of the month only)─�
   them in the hierarchy** (recursive, cycle-safe); admin sees all. **Colleagues never see each other.** Unauthorised access to
   another user's data returns **404** (no existence disclosure).
 - Approve/reject: any manager above the employee in the hierarchy (direct or skip-level) or an admin.
-- Reports/exports: IT Procurement and admin only, whole organisation (`export.scope_users`); a manager has the Statistics page
+- Reports/exports: IT Procurement and admin only, whole organisation (`export.scope_users`); a manager has Reporting
   (their subtree) but no downloads.
 - Sessions: signed cookie (Starlette `SessionMiddleware`), `HttpOnly`, `SameSite=Lax`, `Secure` when `SESSION_COOKIE_SECURE=true`
   (default in compose). Lifetime `SESSION_MAX_AGE`.
@@ -308,13 +333,13 @@ approved ──reopen (admin only, audited, latest sheet of the month only)─�
 - **Drop-down fields** (`select`) draw their own chevron (`--chevron` token, data-URI SVG, light and dark values; `appearance: none`, 0.95 rem from the edge, extra right padding), so the arrow never touches the border; keep `background-color` (not the `background` shorthand) on `input/select/textarea` rules or the arrow disappears.
 - Motion is short and linear (≤ 0.2 s fade-in of rows/cards, toasts slide 16 px, brief colour flash when an amount changes, 0.4 s count-up), all disabled by `prefers-reduced-motion`.
 - **The header must stay perfectly static** (user requirement): no entrance animation, **no View Transitions**, fixed height (60 px, nav never wraps), `scrollbar-gutter: stable` + `overflow-y: scroll`. Navigation is plain page loads. Static assets are cache-busted with `?v={{ build.asset_tag }}`. Below 1700 px the header hides the user name and the tagline and tightens the tabs so the nav fits; the payroll deadline box hides ≤ 1440 px. The Admin button stays dark red (`--burgundy`); the User Guide tab is an outlined pill.
-- The browser tab title and the nav labels are title-cased (`titlecase` Jinja filter in `web.py`: "Timelog - Overtime Aug 2026", "Sign In", "Statistics").
+- The browser tab title and the nav labels are title-cased (`titlecase` Jinja filter in `web.py`: "Timelog - Overtime Aug 2026", "Sign In", "Reporting").
 
 ### 6.2 HTTPS / Microsoft PKI
 - nginx terminates TLS with `certs/server.crt` (server cert **+ intermediate chain**, PEM) and `certs/server.key` (unencrypted),
   HTTP → HTTPS redirect, TLS 1.2/1.3, HSTS, security headers. `HTTPS_PORT_SUFFIX=:<port>` keeps the port in the redirect when HTTPS
   is not on 443.
-- **Upload limits in nginx** (`proxy/nginx.conf.template`): 2 MB by default; `POST /analysis` and `/admin/import` accept up to 100 MB and `POST /admin/backup/upload` up to 210 MB. The application enforces its own limits and shows a message (`UPLOAD_MAX_MB`, default **25 MB** per Analysis export and per Import History workbook, 1-90, set in `.env`; 200 MB per backup). A bare nginx **413** means an upload path missing from that list. The template is bind-mounted and nginx renders it **only at start**, so `docker compose up -d` does not apply a changed template: `docker compose restart proxy` after editing it (the installers do this on every install/upgrade since 2.0.2; before that an in-place upgrade kept the old limits until the proxy was restarted by hand). The offline package ships the template.
+- **Upload limits in nginx** (`proxy/nginx.conf.template`): 2 MB by default; `POST /admin/servicenow` and `/admin/import` accept up to 100 MB and `POST /admin/backup/upload` up to 210 MB. The application enforces its own limits and shows a message (`UPLOAD_MAX_MB`, default **25 MB** per Analysis export and per Import History workbook, 1-90, set in `.env`; 200 MB per backup). A bare nginx **413** means an upload path missing from that list. The template is bind-mounted and nginx renders it **only at start**, so `docker compose up -d` does not apply a changed template: `docker compose restart proxy` after editing it (the installers do this on every install/upgrade since 2.0.2; before that an in-place upgrade kept the old limits until the proxy was restarted by hand). The offline package ships the template.
 - **The certificate stays file-based** (uploading it from the admin UI was rejected: it would put the TLS private key in an
   app-writable volume and need a way to reload nginx). The PKI usually delivers a **PFX**: `deploy/convert-pfx.*` (or the OpenSSL
   commands in Admin › Documentation) turn it into the PEM files, then `docker compose restart proxy`.
@@ -386,8 +411,9 @@ app/timelog/             Python package
   web.py, main.py        template helpers; app factory (middleware, scheduler, error handlers)
   version.py             version / build info
   seed.py, demo.py       initial data; `python -m timelog.demo` creates demo local users
-  ooh_report.py          ServiceNow export parsing, out-of-hours hours per day type, chart geometry (SVG)
-  routes/                auth, home, oncall, overtime, approvals, submission, payroll, team, ooh, guide, admin, common, notifications
+  ooh_report.py          ServiceNow export parsing, out-of-hours time
+  reporting.py           Reporting counting rules; reporting_charts.py draws them (SVG)
+  routes/                auth, home, oncall, overtime, approvals, submission, payroll, reporting, servicenow, guide, admin, common, notifications
   templates/, static/
 app/tests/               pytest (SQLite; PostgreSQL via TEST_DATABASE_URL)
 proxy/nginx.conf.template
@@ -431,7 +457,7 @@ The JS (`static/app.js`) has no automated tests; static assets are excluded from
   root (`stack.sh up` first if the stack is down); each tool also has its own `scan.sh` there.
 - In this repo: `sonar-project.properties` (project key `timelog`) and `scripts/coverage.sh` (pytest + coverage → `app/coverage.xml`
   with repo-relative paths), which `scan.sh` runs first. `.scannerwork/` and `app/coverage.xml` are git-ignored.
-- Current result (2.0.2, via `../security-stack/stack.sh scan . timelog`): **0 issues, 0 hotspots**, quality gate passed.
+- Current result (2.1.0, via `../security-stack/stack.sh scan . timelog`): **0 issues, 0 hotspots**, quality gate passed.
 - Template rules that keep the scan clean: every input has an `id` + `<label for>` (use `.sr-only` when the label is not displayed),
   `<th scope="col|row">`, totals rows use `<td>` (not `<th>`), no Jinja `{% if %}` blocks inside an HTML start tag (render the
   attribute unconditionally), JSON in attributes via `|tojson` inside **single quotes**, no `autofocus`.
@@ -440,16 +466,19 @@ The JS (`static/app.js`) has no automated tests; static assets are excluded from
 - Local OWASP Dependency-Track in `../security-stack/dependency-track/` (UI :8081, API :8082, credentials in its `.local.env`).
   Run `../security-stack/dependency-track/scan.sh .` from the repo root: SBOM of `app/requirements.txt` (resolved, incl. transitive), upload,
   findings (OSV/PyPI mirror enabled). Details in that folder's README.
-- Current result (2.0.2): **0 findings**. Re-scan after every dependency change.
+- Current result (2.1.0): **0 findings**. Re-scan after every dependency change.
 
 ### 8.4 Offline deployment package
+- **Image hygiene**: both built images apply the OS security updates (`apt-get upgrade` / `apk upgrade`), the app image has no
+  `pip`, and the packaging script builds with `--pull --no-cache`. `stack.sh scan` does **not** look inside images: before a
+  release also scan them with Grype (`docker save` each image, `grype docker-archive:<file>`).
 - **Targets**: Docker containers on **RHEL 9** (Docker Engine; SELinux enforcing supported through `:z` on every bind mount in
   `docker-compose.yml`) or **Windows Server 2022+ running Linux containers** (Docker Engine in WSL 2 or Docker Desktop;
   Windows-native containers are not supported). Both use the same linux images.
 - `scripts/make-offline-package.sh` (connected machine) builds `dist/timelog-<version>-offline-<target>-<arch>.zip` + `.sha256`.
   `TARGET=rhel9` (default) or `windows`; `PLATFORM` (default `linux/amd64`) is the **server's** architecture, built with
   `docker buildx --platform`; `docker save --platform` plus a check of every saved image's architecture (aborts on mismatch).
-  Contents: images tarball (app, `postgres:16-alpine`, `nginx:1.27-alpine`), `docker-compose.yml` (unchanged: `build:` is ignored
+  Contents: images tarball (app, `postgres:16-alpine`, `timelog-proxy`: nginx 1.30 + OS updates, `proxy/Dockerfile`), `docker-compose.yml` (unchanged: `build:` is ignored
   with `--no-build`), `.env.example`, `proxy/`, `certs/README.md`, `docs/`, installer, `convert-pfx.*`, `README-OFFLINE.md` (from
   `deploy/README-OFFLINE-<target>.md`), `MANIFEST.txt`, `CHECKSUMS.sha256` (verified by the installer). RHEL: `docker-rpms/` (docker-ce,
   cli, containerd.io, compose and buildx plugins + missing dependencies, resolved in an `almalinux:9` container from Docker's RHEL
@@ -481,9 +510,17 @@ The JS (`static/app.js`) has no automated tests; static assets are excluded from
 
 ## 9. Current state
 
-- Version **2.0.2** (2.0.0 plus: nginx upload limits for Analysis / Import History / backup upload, `UPLOAD_MAX_MB` (25 MB default) for the largest Analysis / Import History file, installers restart the proxy so a changed nginx template applies on upgrade, managers bundled under Experts in Analysis, tolerant header matching): Analysis (out-of-hours report, Experts / Officers panes, saved datasets, change request numbers, click-a-chart popups), Statistics Overview / Experts / Officers tabs with charts from logged data, Admin › Import History (backfill; one workbook per month or one sheet per month), ResOps visual identity. 168 pytest tests pass on SQLite; the backup and restore tests also pass on PostgreSQL 16 (last checked on 1.18.5).
-- Security checks on 2.0.2 (`../security-stack/stack.sh scan . timelog`, 2026-11-27): SonarQube **0 issues, 0 hotspots**, quality gate passed; Dependency-Track **0 findings** for `timelog@2.0.2`; Grype **0 findings**. (The stack's Grafana ingest still prints "timelog@1.1.0: 73 findings": a stale 1.1.0 project record in Dependency-Track, not the current version.)
-- Latest offline package: `dist/timelog-2.0.2-offline-rhel9-amd64.zip` (+ `.sha256`, **without** the Docker RPMs: `INCLUDE_DOCKER_RPMS=0`), built from the 2.0.2 sources after the tests and scans were clean. Upgrade in place with `install.sh --upgrade` (data and `.env` kept; new tables are created at start, no manual migration). Older packages in `dist/` are obsolete.
+- Version **2.1.0** (2.0.2 plus: maintenance mode; Statistics and Analysis replaced by Reporting + Admin › ServiceNow data). 165 pytest
+  tests pass on SQLite; the backup and restore tests were last run on PostgreSQL 16 on 1.18.5. README screenshots of Reporting are
+  still to be taken.
+- Security checks on 2.1.0 (2026-12-11): Dependency-Track **0 findings**; Grype (project directory) **0 findings**; images (Grype):
+  **no critical/high with an available fix** (app: 58 high without a Debian fix; postgres: 9 high without a fix; proxy: 3 medium).
+  SonarQube: **1 open issue, quality gate failed**: `docker:S6471` on `proxy/Dockerfile` (nginx master runs as root, as with the
+  stock image used before; workers run as `nginx`). Awaiting a decision: accept it, or run the proxy unprivileged (the TLS key must
+  then be readable by that user, installer change).
+- Latest offline package: `dist/timelog-2.1.0-offline-rhel9-amd64.zip` (+ `.sha256`, **without** the Docker RPMs:
+  `INCLUDE_DOCKER_RPMS=0`). Upgrade in place with `install.sh --upgrade` (data and `.env` kept; new tables and columns are added at
+  start). Older packages in `dist/` are obsolete.
 - The local Docker instance (dev stack, review only) holds `admin`, `tuser` and possibly the demo users; demo data for screenshots
   lives in a throwaway SQLite database, never in the local stack.
 - **Verified**: image build; the full stack (nginx HTTPS + app + PostgreSQL 16, all healthy); HTTP→HTTPS redirect; every page for

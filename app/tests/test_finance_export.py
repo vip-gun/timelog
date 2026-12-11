@@ -52,7 +52,7 @@ def test_oncall_export_follows_the_template_layout(browser, db, users):
     assert ws.cell(alice_row + shift, col["15"]).value == 90.0                                     # holiday rate
     assert ws.cell(bob_row + shift, 35).value + ws.cell(inc_row + shift, 35).value == 45.0 * 3
     # the period month itself has a tab (empty here) and the late-claim tab comes from the work month
-    assert any(n.startswith(("OCT", "NOV", "SEP")) for n in wb.sheetnames if n != "Support")
+    assert dt.date(py, pm, 1).strftime("%b").upper() in wb.sheetnames           # whatever month the approval falls in
 
 
 def test_overtime_export_follows_the_template_layout(browser, db, users):

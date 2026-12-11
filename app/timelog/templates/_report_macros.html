@@ -1,0 +1,44 @@
+{% macro legend(series) -%}
+<ul class="legend" aria-label="Legend">{% for css, name in series %}<li><span class="swatch {{ css }}"></span>{{ name }}</li>{% endfor %}</ul>
+{%- endmacro %}
+
+{% macro num(v) -%}{{ "%d"|format(v|round) if (v - v|round)|abs < 0.05 else "%.1f"|format(v) }}{%- endmacro %}
+
+{# growth = red, drop = green; the arrow and sign carry the meaning without colour #}
+{% macro delta(c) -%}
+{% if c %}<span class="delta delta-{{ c.direction }}">{% if c.direction == "up" %}▲ <span class="sr-only">up</span>{% elif c.direction == "down" %}▼ <span class="sr-only">down</span>{% endif %}{{ c.text }}</span>{% else %}<span class="muted">–</span>{% endif %}
+{%- endmacro %}
+
+{% macro hbars_svg(c, label) -%}
+<svg class="chart" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="{{ label }}">
+  {% for r in c.rows %}
+  <text class="axis name" x="{{ c.label_w - 8 }}" y="{{ r.label_y }}" text-anchor="end">{{ r.name|truncate(22, True, "…", 0) }}</text>
+  {% for b in r.bars %}<rect class="{{ b.css }}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="2"><title>{{ b.title }}</title></rect>{% endfor %}
+  <text class="axis val" x="{{ r.value_x }}" y="{{ r.value_y }}">{{ r.value }}</text>
+  {% endfor %}
+  <line class="grid-line" x1="{{ c.label_w }}" x2="{{ c.label_w }}" y1="0" y2="{{ c.h }}"/>
+</svg>
+{%- endmacro %}
+
+{% macro columns_svg(c, label) -%}
+<svg class="chart" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="{{ label }}">
+  {% for t in c.ticks %}<line class="grid-line" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ t.y }}" y2="{{ t.y }}"/><text class="axis" x="{{ c.left - 6 }}" y="{{ t.y + 3 }}" text-anchor="end">{{ t.text }}</text>{% endfor %}
+  {% for b in c.bars %}<rect class="{{ b.css }}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="2"><title>{{ b.title }}</title></rect>{% endfor %}
+  {% for l in c.xlabels %}<text class="axis" x="{{ l.x }}" y="{{ c.h - 20 }}" text-anchor="middle">{{ l.text }}</text>{% endfor %}
+  <text class="axis title" x="{{ (c.left + c.right) / 2 }}" y="{{ c.h - 3 }}" text-anchor="middle">Period</text>
+  <text class="axis title" transform="rotate(-90 12 {{ c.yt_y }})" x="12" y="{{ c.yt_y }}" text-anchor="middle">{{ c.ylabel }}</text>
+</svg>
+{%- endmacro %}
+
+{% macro trend_table(rows, unit) -%}
+<div class="table-wrap"><table class="table">
+  <thead><tr><th scope="col">Period</th><th scope="col" class="r">{{ unit }}</th><th scope="col" class="r">Vs Previous</th><th scope="col" class="r">A Year Earlier</th><th scope="col" class="r">Year On Year</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><th scope="row">{{ r.label }}{% if r.in_progress %} <span class="tag">in progress</span>{% endif %}</th>
+      <td class="r"><strong>{{ num(r.value) }}</strong></td><td class="r">{{ delta(r.step) }}</td>
+      <td class="r">{% if r.year_earlier is none %}<span class="muted">–</span>{% else %}{{ num(r.year_earlier) }}{% endif %}</td><td class="r">{{ delta(r.yoy) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{%- endmacro %}

@@ -1,28 +1,26 @@
 {% extends "base.html" %}
 {% block title %}Dataset {{ ds.name }}{% endblock %}
 {% block content %}
+{% include "admin/_nav.html" %}
 <div class="page-head">
-  <div><span class="eyebrow">Analysis dataset</span><h1>{{ ds.name }}</h1></div>
-  <a class="btn btn-ghost" href="/analysis">&larr; Back to Analysis</a>
+  <div><span class="eyebrow">ServiceNow dataset</span><h1>{{ ds.name }}</h1></div>
+  <a class="btn btn-ghost" href="/admin/servicenow">&larr; Back to ServiceNow data</a>
 </div>
 
 <section class="card">
   <div class="row-between">
-    <div class="muted">{{ total }} intervention(s){% if ds.source_filename %} &middot; {{ ds.source_filename }}{% endif %} &middot; saved {{ ds.created_at|datetime }}{% if ds.created_by %} by {{ ds.created_by.full_name }}{% endif %}</div>
-    <a class="btn btn-primary" href="/analysis/view?ids={{ ds.id }}">Visualise</a>
+    <div class="muted">{{ total }} change(s){% if ds.source_filename %} &middot; {{ ds.source_filename }}{% endif %} &middot; imported {{ ds.created_at|datetime }}{% if ds.created_by %} by {{ ds.created_by.full_name }}{% endif %}</div>
   </div>
-  {% if editable %}
-  <form method="post" action="/analysis/datasets/{{ ds.id }}/rename" class="inline-form">
+  <form method="post" action="/admin/servicenow/datasets/{{ ds.id }}/rename" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
     <label for="ds-name">Name</label><input id="ds-name" name="name" value="{{ ds.name }}" maxlength="128" required>
     <button class="btn btn-ghost">Rename</button>
   </form>
-  {% else %}<p class="muted">Read-only: only the person who saved a dataset, or an administrator, can change it.</p>{% endif %}
 </section>
 
 <section class="card">
-  <h2>Interventions</h2>
-  <form method="get" action="/analysis/datasets/{{ ds.id }}" class="inline-form">
+  <h2>Changes</h2>
+  <form method="get" action="/admin/servicenow/datasets/{{ ds.id }}" class="inline-form">
     <label for="f-person">Person</label>
     <select id="f-person" name="person" data-autosubmit><option value="">Everyone</option>{% for p in people %}<option value="{{ p }}" {% if p == person %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
   </form>
@@ -30,7 +28,6 @@
     <thead><tr><th scope="col">Row</th><th scope="col">Number</th><th scope="col">Person</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Short description</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
     <tbody>
       {% for r in rows %}
-      {% if editable %}
       <tr>
         <td class="r">{{ r.id }}</td>
         <td><input form="rf-{{ r.id }}" name="number" value="{{ r.number }}" maxlength="64" aria-label="Number of row {{ r.id }}"></td>
@@ -39,31 +36,27 @@
         <td><input form="rf-{{ r.id }}" name="end" value="{{ r.end.strftime('%Y-%m-%d %H:%M:%S') }}" required aria-label="End of row {{ r.id }}"></td>
         <td><input form="rf-{{ r.id }}" name="description" value="{{ r.description }}" maxlength="200" aria-label="Description of row {{ r.id }}"></td>
         <td class="r nowrap">
-          <form id="rf-{{ r.id }}" method="post" action="/analysis/datasets/{{ ds.id }}/rows/{{ r.id }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-ghost btn-sm">Save</button></form>
-          <form method="post" action="/analysis/datasets/{{ ds.id }}/rows/{{ r.id }}/delete" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-danger btn-sm">Delete</button></form>
+          <form id="rf-{{ r.id }}" method="post" action="/admin/servicenow/datasets/{{ ds.id }}/rows/{{ r.id }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-ghost btn-sm">Save</button></form>
+          <form method="post" action="/admin/servicenow/datasets/{{ ds.id }}/rows/{{ r.id }}/delete" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-danger btn-sm">Delete</button></form>
         </td>
       </tr>
       {% else %}
-      <tr><td class="r">{{ r.id }}</td><td class="nowrap">{{ r.number }}</td><td>{{ r.person }}</td><td class="nowrap">{{ r.start.strftime('%Y-%m-%d %H:%M:%S') }}</td><td class="nowrap">{{ r.end.strftime('%Y-%m-%d %H:%M:%S') }}</td><td>{{ r.description }}</td><td></td></tr>
-      {% endif %}
-      {% else %}
-      <tr><td colspan="7" class="muted">No interventions.</td></tr>
+      <tr><td colspan="7" class="muted">No changes.</td></tr>
       {% endfor %}
     </tbody>
   </table></div>
   {% if pages > 1 %}
   <p class="row-between">
     <span class="muted">Page {{ page }} of {{ pages }}</span>
-    <span>{% if page > 1 %}<a class="btn btn-ghost btn-sm" href="/analysis/datasets/{{ ds.id }}?page={{ page - 1 }}&person={{ person|urlencode }}">&larr; Previous</a>{% endif %}
-      {% if page < pages %}<a class="btn btn-ghost btn-sm" href="/analysis/datasets/{{ ds.id }}?page={{ page + 1 }}&person={{ person|urlencode }}">Next &rarr;</a>{% endif %}</span>
+    <span>{% if page > 1 %}<a class="btn btn-ghost btn-sm" href="/admin/servicenow/datasets/{{ ds.id }}?page={{ page - 1 }}&person={{ person|urlencode }}">&larr; Previous</a>{% endif %}
+      {% if page < pages %}<a class="btn btn-ghost btn-sm" href="/admin/servicenow/datasets/{{ ds.id }}?page={{ page + 1 }}&person={{ person|urlencode }}">Next &rarr;</a>{% endif %}</span>
   </p>
   {% endif %}
 </section>
 
-{% if editable %}
 <section class="card">
-  <h2>Add an intervention</h2>
-  <form method="post" action="/analysis/datasets/{{ ds.id }}/rows" class="form-grid">
+  <h2>Add a change</h2>
+  <form method="post" action="/admin/servicenow/datasets/{{ ds.id }}/rows" class="form-grid">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
     <div><label for="a-number">Number (change request)</label><input id="a-number" name="number" maxlength="64"></div>
     <div><label for="a-person">Person</label><input id="a-person" name="person" maxlength="128" required></div>
@@ -76,11 +69,10 @@
 
 <section class="card">
   <h2>Delete this dataset</h2>
-  <form method="post" action="/analysis/datasets/{{ ds.id }}/delete" class="inline-form">
+  <form method="post" action="/admin/servicenow/datasets/{{ ds.id }}/delete" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
     <label for="d-confirm">Type DELETE to confirm</label><input id="d-confirm" name="confirm" autocomplete="off" required>
     <button class="btn btn-danger">Delete dataset</button>
   </form>
 </section>
-{% endif %}
 {% endblock %}

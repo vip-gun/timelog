@@ -15,17 +15,18 @@ from sqlalchemy.orm import Session
 from .. import backup as backups
 from ..access import subordinate_ids
 from ..app_settings import (
-    LDAP_FIELDS, LDAP_PREFIX, cutoff_schedule, oncall_week, SECRET_FIELDS, clear_ldap_settings, effective_settings, get_flag, ldap_overrides,
+    LDAP_FIELDS, LDAP_PREFIX, cutoff_schedule, oncall_week, SECRET_FIELDS, clear_ldap_settings, effective_settings, get_flag, get_setting, ldap_overrides,
     save_ldap_settings, secret_status, set_setting,
 )
 from ..calendar_utils import parse_hhmm
 from ..config import get_settings
 from ..ldap_auth import LdapUnavailable, diagnose, lookup_users, sync_user
 from ..db import get_db, get_engine
+from ..maintenance import MAX_MESSAGE
 from .. import history_import as history
 from ..ics_import import MAX_BYTES, IcsError, parse_ics
 from .. import teams as team_utils
-from ..models import APPROVED, DAY_TYPES, SETTING_ONCALL_HANDOVER, SETTING_ONCALL_WEEK_START, SETTING_PAYROLL_CUTOFF, SETTING_SHOW_AMOUNTS, SETTING_SIGNATURE_REQUIRED, SETTING_TIL_ENABLED, AppSetting, AuditLog, Grade, Holiday, Notification, OnCallDay, OvertimeEntry, OvertimeRule, PayrollRun, PayrollRunItem, SavedSignature, Sheet, Signature, Team, User, utcnow
+from ..models import APPROVED, DAY_TYPES, SETTING_MAINTENANCE_ENABLED, SETTING_MAINTENANCE_MESSAGE, SETTING_ONCALL_HANDOVER, SETTING_ONCALL_WEEK_START, SETTING_PAYROLL_CUTOFF, SETTING_SHOW_AMOUNTS, SETTING_SIGNATURE_REQUIRED, SETTING_TIL_ENABLED, AppSetting, AuditLog, Grade, Holiday, Notification, OnCallDay, OvertimeEntry, OvertimeRule, PayrollRun, PayrollRunItem, SavedSignature, Sheet, Signature, Team, User, utcnow
 from ..security import admin_user, check_password_policy, flash, hash_password, verify_csrf
 from ..web import redirect, render
 from ..workflow import audit
@@ -842,6 +843,8 @@ def _settings_ctx(db: Session, **extra) -> dict:
     base = get_settings()
     return {
         "show_amounts": get_flag(db, SETTING_SHOW_AMOUNTS),
+        "maintenance_enabled": get_flag(db, SETTING_MAINTENANCE_ENABLED),
+        "maintenance_message": get_setting(db, SETTING_MAINTENANCE_MESSAGE),
         "til_enabled": get_flag(db, SETTING_TIL_ENABLED),
         "signature_required": get_flag(db, SETTING_SIGNATURE_REQUIRED),
         "week_start": oncall_week(db, base)[0], "handover": oncall_week(db, base)[1],
@@ -931,6 +934,19 @@ def test_ldap(request: Request, test_username: str = Form(""), me: User = Depend
     audit(db, me, "ldap_test", "settings", None, username=test_username.strip(), ok=result.ok)
     db.commit()
     return render(request, "admin/settings.html", _settings_ctx(db, diagnosis=result, test_username=test_username))
+
+
+@router.post("/settings/maintenance", dependencies=[Depends(verify_csrf)])
+def save_maintenance(request: Request, enabled: Optional[str] = Form(None), message: str = Form(""),
+                     me: User = Depends(admin_user), db: Session = Depends(get_db)):
+    message = " ".join(message.split())[:MAX_MESSAGE]
+    set_setting(db, SETTING_MAINTENANCE_ENABLED, "1" if enabled else "0")
+    set_setting(db, SETTING_MAINTENANCE_MESSAGE, message)
+    audit(db, me, "maintenance_update", "settings", None, enabled=bool(enabled), message=message)
+    db.commit()
+    flash(request, "Maintenance mode is on: only administrators can make changes." if enabled
+          else "Maintenance mode is off.", "success")
+    return redirect("/admin/settings")
 
 
 @router.post("/settings", dependencies=[Depends(verify_csrf)])

@@ -1,16 +1,20 @@
+import datetime as dt
+from typing import Optional
+
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import calc, workflow
-from ..access import require_view_sheet, subordinate_ids
+from ..access import can_view_team, require_view_sheet, subordinate_ids
 from ..config import get_settings
 from ..db import get_db
-from ..models import KIND_ONCALL, SUBMITTED, Sheet, Signature, User
+from ..export import late_claims_pending, payroll_sheets, scope_users, work_month_sheets
+from ..models import KIND_ONCALL, KIND_OVERTIME, SUBMITTED, Sheet, Signature, User
 from ..security import current_user, flash, verify_csrf
 from ..web import redirect, render
-from .common import conflicts_for_viewer, sheet_url
+from .common import check_month, conflicts_for_viewer, sheet_url
 from .notifications import notify_decided
 
 router = APIRouter()
@@ -25,8 +29,29 @@ def sheet_summary(sheet: Sheet) -> str:
     return text + (f" - supplementary #{sheet.seq}" if sheet.seq > 1 else "")
 
 
+def team_status(db: Session, me: User, year: int, month: int) -> dict:
+    """Who declared what in a work month, and the late claims of that payroll month."""
+    users = scope_users(db, me) if can_view_team(db, me) else []
+    by_id = {u.id: u for u in users}
+    current = work_month_sheets(db, users, year, month)
+    rows = []
+    for u in users:
+        oc = (current.get((u.id, KIND_ONCALL)) or [None])[-1]
+        overtime = current.get((u.id, KIND_OVERTIME), [])
+        rows.append({"user": u, "oncall": oc, "overtime": overtime, "direct": u.manager_id == me.id,
+                     "oc_days": len(oc.oncall_days) if oc else 0,
+                     "hours": calc.overtime_totals([e for s in overtime for e in s.overtime_entries]).total_hours if overtime else None})
+    late = [s for s in payroll_sheets(db, users, year, month) if s.is_late] + late_claims_pending(db, users, year, month)
+    return {"year": year, "month": month, "team_rows": rows,
+            "late": [{"sheet": s, "user": by_id[s.user_id], "url": sheet_url(s, me)} for s in late]}
+
+
 @router.get("/approvals")
-def approvals(request: Request, me: User = Depends(current_user), db: Session = Depends(get_db)):
+def approvals(request: Request, year: Optional[int] = None, month: Optional[int] = None,
+              me: User = Depends(current_user), db: Session = Depends(get_db)):
+    today = dt.date.today()
+    year, month = year or today.year, month or today.month
+    check_month(year, month)
     q = select(Sheet).join(User, Sheet.user_id == User.id).where(Sheet.status == SUBMITTED, Sheet.user_id != me.id)
     if not me.is_admin:
         q = q.where(User.id.in_(subordinate_ids(db, me)))   # direct reports and everyone below them (skip-level approval)
@@ -35,6 +60,7 @@ def approvals(request: Request, me: User = Depends(current_user), db: Session = 
         select(Sheet).where(Sheet.decided_by_id == me.id).order_by(Sheet.decided_at.desc()).limit(20)))
     conflicts = {s.id: conflicts_for_viewer(db, me, s) for s in pending if s.kind == KIND_ONCALL}
     return render(request, "approvals.html", {
+        **team_status(db, me, year, month),
         "conflicts": {sid: c for sid, c in conflicts.items() if c},
         "pending": [(s, sheet_summary(s), sheet_url(s, me)) for s in pending],
         "recent": [(s, sheet_summary(s), sheet_url(s, me)) for s in recent],

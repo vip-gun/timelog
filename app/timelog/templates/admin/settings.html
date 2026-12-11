@@ -17,6 +17,24 @@
 {% include "admin/_nav.html" %}
 <div class="page-head"><div><span class="eyebrow">Administration</span><h1>Settings</h1></div></div>
 
+<form method="post" action="/admin/settings/maintenance" class="card" id="maintenance">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <div class="sheet-head">
+    <h2>Maintenance</h2>
+    {% if maintenance_enabled %}<span class="badge badge-submitted">on</span>{% else %}<span class="badge badge-draft">off</span>{% endif %}
+  </div>
+  <div class="settings-list">
+  <label class="switch setting">
+    <input type="checkbox" name="enabled" value="1" {% if maintenance_enabled %}checked{% endif %}>
+    <span class="track"><span class="thumb"></span></span>
+    <span><strong>Maintenance mode: show a banner and make Timelog read-only (except for administrators)</strong></span>
+  </label>
+  </div>
+  <label for="maintenance-message">Banner message (optional)</label>
+  <input id="maintenance-message" name="message" maxlength="500" value="{{ maintenance_message }}" placeholder="e.g. Back on Monday at 08:00.">
+  <div class="actions"><button class="btn btn-primary">Save maintenance mode</button></div>
+</form>
+
 <form method="post" action="/admin/settings" class="card">
   <input type="hidden" name="csrf_token" value="{{ csrf }}">
   <h2>Features &amp; visibility</h2>

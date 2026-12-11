@@ -15,10 +15,8 @@ Demo data (fictional users); the interface is the same in production.
 | ![Dashboard](docs/screenshots/dashboard.png) | ![On-call](docs/screenshots/oncall.png) |
 | **Overtime**: 15-minute entries, day/night hours, paid or time in lieu | **Approvals**: line managers validate direct and skip-level reports |
 | ![Overtime](docs/screenshots/overtime.png) | ![Approvals](docs/screenshots/approvals.png) |
-| **Statistics**: team status, totals and late claims | **Payroll**: reports for Finance and the sent-to-Finance record |
-| ![Statistics](docs/screenshots/statistics.png) | ![Payroll](docs/screenshots/payroll.png) |
-| **Analysis** (managers, admins): out-of-hours hours per person and day type from a ServiceNow export, in Experts and Officers tabs, with the monthly trend; datasets can be saved, edited and deleted | |
-| ![Analysis](docs/screenshots/ooh.png) | |
+| | **Payroll**: reports for Finance and the sent-to-Finance record |
+| | ![Payroll](docs/screenshots/payroll.png) |
 
 ## Stack
 The app runs as three containers (Docker Compose). Only `proxy` publishes ports.
@@ -163,9 +161,9 @@ After LDAP works, set `LOCAL_LOGIN_ADMIN_ONLY=true`. This keeps only the local b
 | Signature | If the administrator enables it (Admin › Settings), employees draw a signature and confirm a statement when submitting; managers see it with an integrity check. |
 | Employee (cont.) | When called during on-call duty, log the intervention (hours, ServiceNow #, description) on the **overtime** sheet only. Entries on on-call days are recognised automatically. |
 | Expert | On-call only. An intervention doubles that day's on-call rate. No overtime. |
-| Line manager | **Approvals**: approve, or reject with a comment, the sheets of direct reports and (skip-level) of everyone below them. **Statistics**: status and totals of everyone below them. **Analysis**: upload a ServiceNow export and see out-of-hours intervention hours per person and trend . |
+| Line manager | **Approvals**: approve, or reject with a comment, the sheets of direct reports and (skip-level) of everyone below them. **Reporting**: statistics and trends (on-call, overtime, interventions, weekends worked, Vulnerability Management) for everyone below them. |
 | IT Procurement | **Payroll**: downloads the on-call and overtime reports of the whole organisation (work month + everything validated late), and **records that they were sent to Finance**. That closes the payroll period: anything approved afterwards is paid the following month and the employee is notified. Cannot see individual declarations. |
-| Admin | **Import History**: backfill past months from the Finance on-call and overtime workbooks (dry run first; sheets are created approved and marked as sent). Users (manager, grade, Expert/Admin flags, local accounts), grades and on-call rates, legal holidays (with `.ics` import), TIL factors, settings (e.g. hide on-call amounts from employees), audit log. Can reopen an approved sheet. |
+| Admin | **ServiceNow data**: import the change exports Reporting uses (duplicates are counted once). **Import History**: backfill past months from the Finance on-call and overtime workbooks (dry run first; sheets are created approved and marked as sent). Users (manager, grade, Expert/Admin flags, local accounts), grades and on-call rates, legal holidays (with `.ics` import), TIL factors, settings (e.g. hide on-call amounts from employees), audit log. Can reopen an approved sheet. |
 
 Everyone has a built-in **User Guide** (nav tab before Admin) with screenshots: how to file on-call and overtime and the manager parts. Administrators also have **Admin › Documentation** (SSL, LDAP, operations).
 
@@ -184,6 +182,9 @@ Settings) are paid with their work month; anything approved later, or after IT P
 into the next open payroll period and is labelled "Late claim". Employees are notified when their payment moves.
 
 ## Operations
+
+**Maintenance mode** (Admin › Settings › Maintenance): shows a banner and makes Timelog read-only for everyone except
+administrators, until switched off.
 - Backup: **Admin › Backup** sets the schedule (daily or weekly, UTC) and creates, downloads, uploads and restores
   backups. They are **encrypted** (AES-256-GCM) with `BACKUP_PASSPHRASE`, or a key derived from `SECRET_KEY`, and kept in the
   `./backups` folder. Store the passphrase safely and copy the files off the host. `scripts/backup-db.sh` (native

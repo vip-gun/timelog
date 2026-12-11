@@ -85,10 +85,10 @@ def test_approvals_team_and_reopen(browser, db, users):
     mgr.post(f"/sheets/{sheet.id}/decide", {"action": "approve"})
     assert "approved" in mgr.get("/approvals").text.lower()
 
-    for url in ("/team", "/team?year=2026&month=8", "/team?year=2026&month=8&team=Production"):
+    for url in ("/approvals?year=2026&month=8", "/reporting/statistics?year=2026&team=Production", "/reporting/trends"):
         assert mgr.get(url).status_code == 200
-    assert browser("head").get("/team?year=2026&month=8").status_code == 200
-    assert browser("alice").get("/team").status_code == 404
+    assert browser("head").get("/reporting/statistics").status_code == 200
+    assert browser("alice").get("/reporting/statistics").status_code == 404
 
     # only admins reopen, with a reason
     mgr.post(f"/sheets/{sheet.id}/reopen", {"reason": "oops"})

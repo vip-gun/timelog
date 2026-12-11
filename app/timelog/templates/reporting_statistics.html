@@ -1,0 +1,33 @@
+{% extends "_report_base.html" %}
+{% from "_report_macros.html" import legend, num, delta, hbars_svg %}
+{% from "_macros.html" import empty_state %}
+{% block report %}
+<p class="muted">{{ cur.label }}, compared with {{ prev.label }}.</p>
+<div class="stats">
+  {% for b in blocks %}
+  <div class="stat"><span class="label">{{ b.title }}</span><span class="value">{{ num(b.total) }}{% if b.unit %}<span class="unit">{{ b.unit }}</span>{% endif %}</span><span class="small">{{ delta(change(b.total, b.before)) }} <span class="muted">was {{ num(b.before) }}</span></span></div>
+  {% endfor %}
+</div>
+{% for b in blocks %}
+<section class="card" id="{{ b.code }}">
+  <h2>{{ b.title }}</h2>
+  {% if b.people %}
+  {{ legend(series) }}
+  <div class="report-pair">
+    {% for heading, rows, chart in [("Per Team", b.teams, b.team_chart), ("Per Person", b.people, b.person_chart)] %}
+    <div>
+      <h3>{{ heading }}</h3>
+      {{ hbars_svg(chart, b.title ~ " " ~ heading|lower) }}
+      <details class="details-toggle"><summary>Table</summary>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th scope="col">{{ heading[4:]|title }}</th><th scope="col" class="r">{{ cur.label }}</th><th scope="col" class="r">{{ prev.label }}</th><th scope="col" class="r">Change</th></tr></thead>
+          <tbody>{% for name, now, before in rows %}<tr><th scope="row">{{ name }}</th><td class="r">{{ num(now) }}</td><td class="r">{{ num(before) }}</td><td class="r">{{ delta(change(now, before)) }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </details>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}{{ empty_state("Nothing recorded for these periods.") }}{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

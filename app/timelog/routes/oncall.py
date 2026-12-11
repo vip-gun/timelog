@@ -13,6 +13,7 @@ from ..calendar_utils import (
 )
 from ..config import get_settings
 from ..db import get_db
+from ..maintenance import is_locked
 from ..models import KIND_ONCALL, KIND_OVERTIME, OvertimeEntry, Sheet, User
 from ..security import current_user, flash, verify_csrf
 from ..web import redirect, render
@@ -104,7 +105,7 @@ def view(request: Request, year: int, month: int, user_id: Optional[int] = None,
         "show_amounts": can_see_amounts(db, me, target),
         "week_start_name": WEEKDAY_NAMES[week_start], "week_handover": handover,
         "week_end_name": WEEKDAY_NAMES[(week_start + 6) % 7],
-        **{**sheet_permissions(me, target, sheet), **({"editable": False} if oncall_off else {})},
+        **{**sheet_permissions(me, target, sheet, is_locked(request, me)), **({"editable": False} if oncall_off else {})},
         "oncall_off": oncall_off,
         **(submission_context(db, me, year, month) if me.id == target.id else {}),
     })

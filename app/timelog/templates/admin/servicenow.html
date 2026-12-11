@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}ServiceNow data{% endblock %}
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="page-head"><div><span class="eyebrow">Administration</span><h1>ServiceNow data</h1></div></div>
+
+{% if unmatched %}<div class="banner banner-error" role="note"><strong>{{ unmatched|length }} name(s) match no user and are left out of Reporting:</strong> {{ unmatched[:30]|join(", ") }}{% if unmatched|length > 30 %}…{% endif %}</div>{% endif %}
+
+<section class="card">
+  <h2>Import change exports</h2>
+  <form method="post" action="/admin/servicenow" enctype="multipart/form-data" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <div class="span-2"><label for="sn-files">Export files (.xlsx or .csv): Short description, Assigned to, Planned start date, Planned end date; optional Number, Description</label><input id="sn-files" type="file" name="files" accept=".xlsx,.csv" multiple required></div>
+    <div class="span-2"><label for="sn-name">Dataset name (optional, single file)</label><input id="sn-name" name="name" maxlength="128"></div>
+    <div><button class="btn btn-primary">Import</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Business hours</h2>
+  <form method="post" action="/admin/servicenow/hours" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <label for="sn-bs">Business day starts (h)</label><input id="sn-bs" type="number" name="biz_start" min="0" max="23" value="{{ biz_start }}" required>
+    <label for="sn-be">ends (h)</label><input id="sn-be" type="number" name="biz_end" min="1" max="24" value="{{ biz_end }}" required>
+    <button class="btn btn-ghost">Save</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Datasets</h2>
+  {% if datasets %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Name</th><th scope="col" class="r">Changes</th><th scope="col" class="r">People</th><th scope="col">Period</th><th scope="col">Imported</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for d in datasets %}
+      <tr><th scope="row"><a href="/admin/servicenow/datasets/{{ d.ds.id }}">{{ d.ds.name }}</a>{% if d.ds.source_filename %} <span class="muted small">{{ d.ds.source_filename }}</span>{% endif %}</th>
+        <td class="r">{{ d.rows }}</td><td class="r">{{ d.people }}</td>
+        <td class="nowrap">{% if d.first %}{{ d.first|date }} – {{ d.last|date }}{% endif %}</td>
+        <td>{{ d.ds.created_at|datetime }}{% if d.ds.created_by %} <span class="muted small">{{ d.ds.created_by.full_name }}</span>{% endif %}</td>
+        <td class="r"><a class="btn btn-ghost btn-sm" href="/admin/servicenow/datasets/{{ d.ds.id }}">Edit</a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}{{ empty_state("No ServiceNow data imported yet.") }}{% endif %}
+</section>
+{% endblock %}

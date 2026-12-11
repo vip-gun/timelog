@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write a fictional ServiceNow-style export to test the Analysis page (Experts / Officers panes): python3 scripts/make-ooh-example.py [out.xlsx] [seed]  (another seed = another sample)
+"""Write a fictional ServiceNow-style export to test Admin > ServiceNow data: python3 scripts/make-ooh-example.py [out.xlsx] [seed]  (another seed = another sample)
 Needs openpyxl (app/.venv). People are fictional; the file is git-ignored (*.xlsx)."""
 import datetime as dt
 import sys

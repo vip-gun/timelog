@@ -60,4 +60,54 @@
   {{ empty_state("No decision yet.") }}
   {% endif %}
 </section>
+{% if team_rows %}
+{% set p = shift_month(year, month, -1) %}{% set n = shift_month(year, month, 1) %}
+<section class="card" id="team-status">
+  <div class="row-between">
+    <h2>Team sheets, {{ month_label(year, month) }}</h2>
+    <div class="month-nav">
+      <a class="btn btn-ghost btn-icon" href="/approvals?year={{ p[0] }}&month={{ p[1] }}#team-status" aria-label="Previous month">&larr;</a>
+      <a class="btn btn-ghost btn-icon" href="/approvals?year={{ n[0] }}&month={{ n[1] }}#team-status" aria-label="Next month">&rarr;</a>
+    </div>
+  </div>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th scope="col">Employee</th><th scope="col">Team</th><th scope="col">On-call</th><th scope="col" class="r">Days</th><th scope="col">Overtime</th><th scope="col" class="r">Hours</th></tr></thead>
+    <tbody>
+    {% for r in team_rows %}
+      <tr>
+        <td><strong>{{ r.user.full_name }}</strong>{% if r.user.is_expert %} <span class="tag">Expert</span>{% endif %}{% if not r.direct %} <span class="muted small">(indirect)</span>{% endif %}</td>
+        <td>{{ r.user.team }}</td>
+        <td><a href="/oncall/{{ year }}/{{ month }}?user_id={{ r.user.id }}">{{ status_badge(r.oncall) }}</a></td>
+        <td class="r">{{ r.oc_days or "" }}</td>
+        {% if r.user.is_expert %}<td class="muted">n/a</td><td></td>
+        {% else %}<td><a href="/overtime/{{ year }}/{{ month }}?user_id={{ r.user.id }}">{% for s in r.overtime %}{{ status_badge(s) }} {% else %}{{ status_badge(None) }}{% endfor %}</a></td>
+        <td class="r">{% if r.hours is not none %}{{ r.hours|hours }}{% endif %}</td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if late %}
+  <h3>Late claims</h3>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th scope="col">Employee</th><th scope="col">Type</th><th scope="col">Work month</th><th scope="col">Status</th><th scope="col">Payroll period</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for l in late %}
+      <tr>
+        <td><strong>{{ l.user.full_name }}</strong></td>
+        <td>{{ "On-call" if l.sheet.kind == "oncall" else "Overtime" }}{% if l.sheet.seq > 1 %} <span class="tag">suppl. #{{ l.sheet.seq }}</span>{% endif %}</td>
+        <td>{{ month_label(l.sheet.year, l.sheet.month) }}</td>
+        <td>{{ status_badge(l.sheet) }}</td>
+        <td>{% if l.sheet.payroll_year %}{{ month_label(l.sheet.payroll_year, l.sheet.payroll_month) }}{% else %}<span class="muted">once approved</span>{% endif %}</td>
+        <td class="r"><a class="btn btn-ghost btn-sm" href="{{ l.url }}">Open</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}

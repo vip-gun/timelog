@@ -25,7 +25,7 @@ VERSION="${TIMELOG_VERSION:-$(sed -n 's/^__version__ = "\(.*\)"/\1/p' app/timelo
 BUILD_TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 GIT_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || true)"
 PG_IMAGE="postgres:16-alpine"
-NGINX_IMAGE="nginx:1.27-alpine"
+PROXY_IMAGE="timelog-proxy:$VERSION"
 NAME="timelog-${VERSION}-offline-${TARGET}-${PLATFORM#linux/}"
 OUT="$ROOT/dist"
 STAGE="$OUT/$NAME"
@@ -38,23 +38,23 @@ command -v zip >/dev/null || die "zip not found"
 command -v python3 >/dev/null || die "python3 not found (used to verify the image architectures)"
 # the images named here must be the ones the compose file uses
 grep -q "image: $PG_IMAGE" docker-compose.yml || die "docker-compose.yml no longer uses $PG_IMAGE: update this script"
-grep -q "image: $NGINX_IMAGE" docker-compose.yml || die "docker-compose.yml no longer uses $NGINX_IMAGE: update this script"
+grep -q "image: timelog-proxy:" docker-compose.yml || die "docker-compose.yml no longer uses timelog-proxy: update this script"
 
 echo "==> Building timelog-app:$VERSION for $PLATFORM"
-docker buildx build --platform "$PLATFORM" --load -t "timelog-app:$VERSION" \
+docker buildx build --pull --no-cache --platform "$PLATFORM" --load -t "timelog-app:$VERSION" \
   --build-arg "BUILD_TIMESTAMP=$BUILD_TIMESTAMP" --build-arg "GIT_COMMIT=$GIT_COMMIT" \
   --build-arg "PIP_INDEX_URL=${PIP_INDEX_URL:-https://pypi.org/simple}" \
   ${PIP_TRUSTED_HOST:+--build-arg "PIP_TRUSTED_HOST=$PIP_TRUSTED_HOST"} app
 
 echo "==> Pulling base images for $PLATFORM"
 docker pull --platform "$PLATFORM" "$PG_IMAGE"
-docker pull --platform "$PLATFORM" "$NGINX_IMAGE"
+docker buildx build --pull --no-cache --platform "$PLATFORM" --load -t "$PROXY_IMAGE" proxy
 
 echo "==> Assembling $STAGE"
 rm -rf "$STAGE" "$OUT/$NAME.zip" "$OUT/$NAME.zip.sha256"
 mkdir -p "$STAGE/images" "$STAGE/proxy" "$STAGE/certs" "$STAGE/docs"
 # --platform: the image store can hold several architectures under one tag; save exactly the target one
-docker save --platform "$PLATFORM" "timelog-app:$VERSION" "$PG_IMAGE" "$NGINX_IMAGE" \
+docker save --platform "$PLATFORM" "timelog-app:$VERSION" "$PG_IMAGE" "$PROXY_IMAGE" \
   | gzip > "$STAGE/images/timelog-images.tar.gz" || die "docker save failed (--platform needs Docker 28 or later)"
 
 echo "==> Verifying the architecture of every saved image"
@@ -118,7 +118,7 @@ commit:     ${GIT_COMMIT:-n/a}
 platform:   $PLATFORM
 images:     timelog-app:$VERSION ($APP_ID)
             $PG_IMAGE
-            $NGINX_IMAGE
+            $PROXY_IMAGE
 target:     $TARGET
 docker:     $DOCKER_NOTE
 requires:   Docker Engine 24+ with the Compose v2 plugin on a $PLATFORM host. No internet access is needed on the

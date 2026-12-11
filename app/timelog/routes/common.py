@@ -32,8 +32,11 @@ def sheet_url(sheet: Sheet, viewer: Optional[User] = None) -> str:
     return base
 
 
-def sheet_permissions(me: User, target: User, sheet: Optional[Sheet]) -> dict:
+def sheet_permissions(me: User, target: User, sheet: Optional[Sheet], locked: bool = False) -> dict:
+    """What the viewer may do on a sheet. `locked` (maintenance) leaves nothing but reading."""
     own = me.id == target.id
+    if locked:
+        return {"own": own, "editable": False, "can_withdraw": False, "can_decide": False, "can_reopen": False}
     return {
         "own": own,
         "editable": own and (sheet is None or sheet.editable),

@@ -184,9 +184,9 @@ def test_prune_only_removes_old_automatic_backups(browser, users, settings, tmp_
 def test_backup_restores_saved_out_of_hours_datasets(browser, db, users, settings, tmp_path):
     from timelog.models import OohDataset, OohIntervention
     d = _dir(settings, tmp_path)
-    mgr, admin = browser("manager"), browser("admin")
+    admin = browser("admin")
     from test_ooh_report import ROWS, _save
-    _save(mgr, ROWS, "Kept by the backup")
+    _save(admin, ROWS, "Kept by the backup")
     admin.post("/admin/backup/create")
     name = backup.list_backups(d)[0].name
     with SessionLocal() as s:

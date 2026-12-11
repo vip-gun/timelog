@@ -1,9 +1,9 @@
 """Application factory. Run with:  uvicorn --factory timelog.main:create_app"""
 import logging
 from typing import Optional
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -13,8 +13,9 @@ from starlette.middleware.sessions import SessionMiddleware
 from . import backup
 from .config import Settings, get_settings, set_settings
 from .db import Base, SessionLocal, ensure_columns, init_engine
-from .routes import admin, approvals, auth, guide, home, oncall, overtime, ooh, payroll, submission, team
-from .security import LoginRequired
+from .maintenance import REFUSED, MaintenanceLocked, load_maintenance
+from .routes import admin, approvals, auth, guide, home, oncall, overtime, payroll, reporting, servicenow, submission
+from .security import LoginRequired, flash
 from .seed import seed
 from .web import BASE_DIR, render
 
@@ -47,7 +48,8 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
 
         backup.start_scheduler(engine, s.backup_dir, current_schedule, backup.passphrase_of(s))
 
-    app = FastAPI(title=s.app_name, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title=s.app_name, docs_url=None, redoc_url=None, openapi_url=None,
+                  dependencies=[Depends(load_maintenance)])
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -67,17 +69,20 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
         https_only=s.session_cookie_secure,
     )
     app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
-    for module in (auth, home, oncall, overtime, approvals, submission, payroll, team, ooh, guide, admin):
+    for module in (auth, home, oncall, overtime, approvals, submission, payroll, reporting, servicenow, guide, admin):
         app.include_router(module.router)
-
-    @app.get("/ooh", include_in_schema=False)
-    def _legacy_ooh():
-        return RedirectResponse("/analysis", status_code=301)
 
     @app.exception_handler(LoginRequired)
     async def _login_required(request: Request, exc: LoginRequired):
         target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
         return RedirectResponse(f"/login?next={quote(target)}", status_code=303)
+
+    @app.exception_handler(MaintenanceLocked)
+    async def _maintenance(request: Request, exc: MaintenanceLocked):
+        flash(request, REFUSED, "error")
+        path = urlsplit(request.headers.get("referer", "")).path   # back to the page the form was on
+        safe = path.startswith("/") and not path.startswith("//") and "\\" not in path
+        return RedirectResponse(path if safe else "/", status_code=303)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_error(request: Request, exc: StarletteHTTPException):

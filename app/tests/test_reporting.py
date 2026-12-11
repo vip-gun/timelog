@@ -1,0 +1,121 @@
+import datetime as dt
+from decimal import Decimal
+
+from timelog import reporting as rep
+from timelog.models import OnCallDay, OohDataset, OohIntervention, OvertimeEntry, Sheet
+
+
+def _ot(day, start, end, ref="", text=""):
+    return OvertimeEntry(date=day, start_minute=start, end_minute=end, hours=Decimal(end - start) / 60,
+                         night_hours=Decimal(0), day_type="W", incident_ref=ref, description=text)
+
+
+def _sheet(user, kind, status="approved", year=2026, month=3):
+    return Sheet(user_id=user.id, kind=kind, year=year, month=month, seq=1, status=status)
+
+
+def _dataset(db, rows):
+    ds = OohDataset(name="x")
+    ds.interventions = [OohIntervention(number=n, person=p, description=t, details="", start=dt.datetime.fromisoformat(s),
+                                        end=dt.datetime.fromisoformat(e)) for n, p, t, s, e in rows]
+    db.add(ds)
+    db.commit()
+
+
+def _seed(db, users):
+    ot = _sheet(users["alice"], "overtime")
+    ot.overtime_entries += [
+        _ot(dt.date(2026, 3, 6), 1320, 1440, "CHG1", "patching"),     # Friday night, continued on Saturday:
+        _ot(dt.date(2026, 3, 7), 0, 60, "CHG1", "patching"),          # one session
+        _ot(dt.date(2026, 3, 10), 1200, 1260, "CHG9", "Fix vulnerabilities"),
+    ]
+    last_year = _sheet(users["alice"], "overtime", year=2025)
+    last_year.overtime_entries.append(_ot(dt.date(2025, 3, 3), 1200, 1260))
+    oc = _sheet(users["bob"], "oncall", "submitted")
+    oc.oncall_days += [OnCallDay(date=dt.date(2026, 3, d), intervention=False, day_type="W", rate=Decimal(45),
+                                 amount=Decimal(45)) for d in (9, 10, 11, 20)]
+    draft = _sheet(users["carol"], "overtime", "draft")
+    draft.overtime_entries.append(_ot(dt.date(2026, 3, 8), 600, 660))
+    db.add_all([ot, last_year, oc, draft])
+    db.commit()
+
+
+MARCH, MARCH_25 = rep.periods(2026, "m3", dt.date(2026, 12, 1))
+
+
+def _blocks(db, viewer):
+    return {b["code"]: b for b in rep.statistics(rep.load(db, viewer), MARCH, MARCH_25)}
+
+
+def test_sessions_hours_and_year_on_year(db, users):
+    _seed(db, users)
+    b = _blocks(db, users["manager"])
+    assert b["ot_sessions"]["total"] == 2 and b["ot_sessions"]["before"] == 1
+    assert b["ot_hours"]["total"] == 4 and b["ot_hours"]["teams"] == [("Production", 4.0, 1.0)]
+    assert b["oc_sessions"]["total"] == 2 and b["oc_days"]["total"] == 4
+
+
+def test_duplicate_servicenow_rows_never_add_up(db, users):
+    row = ("CHG1", "Bob Test", "Patch", "2026-03-07 10:00:00", "2026-03-07 12:00:00")
+    _dataset(db, [row, row, ("", "bob", "Patch", "2026-03-07 10:00:00", "2026-03-07 12:00:00")])
+    _dataset(db, [row])                                                    # the same export again
+    b = _blocks(db, users["manager"])
+    assert b["sn"]["total"] == 1 and b["sn_hours"]["total"] == 2
+    # rescheduled in a later export: only the new window counts
+    _dataset(db, [("chg1", "Bob Test", "Patch", "2026-03-14 10:00:00", "2026-03-14 11:00:00")])
+    b = _blocks(db, users["manager"])
+    assert b["sn"]["total"] == 1 and b["sn_hours"]["total"] == 1
+
+
+def test_import_reports_duplicates(browser, db, users):
+    from test_ooh_report import ROWS, _save
+    admin = browser("admin")
+    _save(admin, ROWS * 2)
+    assert "1 duplicate row(s) in the file ignored" in admin.get("/admin/servicenow").text
+    _save(admin, ROWS, "again")
+    assert "every row is already stored" in admin.get("/admin/servicenow").text
+    assert db.query(OohDataset).count() == 1 and db.query(OohIntervention).count() == 1
+
+
+def test_one_source_per_person_weekends_and_vulnerability(db, users):
+    _seed(db, users)
+    _dataset(db, [("CHG9", "Alice Test", "CVE-2026-1 remediation", "2026-03-14 10:00:00", "2026-03-14 11:00:00"),
+                  ("CHG2", "Bob Test", "Patch (cve-2026-2)", "2026-03-14 10:00:00", "2026-03-14 11:00:00"),
+                  ("CHG3", "Bob Test", "Switch swap", "2026-03-04 10:00:00", "2026-03-04 11:00:00")])    # in hours
+    f = rep.load(db, users["manager"])
+    items = [i for i in f.interventions if MARCH.has(i.date)]
+    assert len(items) == 3                       # Alice (Officer) from overtime only, Bob (Expert) from ServiceNow only
+    assert sorted(i.number for i in items if i.vuln) == ["CHG2", "CHG9"]
+    assert rep.weekends(rep.worked(f), MARCH) == {users["alice"].id: 2, users["bob"].id: 1}
+    assert rep.is_vulnerability("Vulnerability scan") and not rep.is_vulnerability("service restart")
+
+
+def test_periods_and_growth():
+    cur, prev = rep.periods(2026, "y", dt.date(2026, 3, 15))
+    assert cur.end == dt.date(2026, 3, 15) and prev.end == dt.date(2025, 3, 15) and cur.in_progress
+    assert [p.label for p, _ in rep.buckets("month", 2026, dt.date(2026, 3, 15), None)][-2:] == ["Feb 26", "Mar 26"]
+    assert len(rep.buckets("quarter", 2026, dt.date(2026, 3, 15), None)) == 8
+    assert rep.change(3, 2).direction == "up" and rep.change(1, 2).text == "-50%" and rep.change(1, 0).text == "new"
+
+
+def test_pages_scope_and_csv(browser, db, users):
+    _seed(db, users)
+    _dataset(db, [("=CHG2", "Bob Test", "CVE fix", "2026-03-14 10:00:00", "2026-03-14 11:00:00")])
+    mgr = browser("manager")
+    q = "year=2026&part=m3"
+    stats = mgr.get(f"/reporting/statistics?{q}").text
+    assert "Alice Test" in stats and "style=" not in stats
+    for tab in ("interventions", "weekends", "vulnerability"):
+        for gran in ("month", "quarter", "year"):
+            page = mgr.get(f"/reporting/trends?tab={tab}&gran={gran}&{q}")
+            assert page.status_code == 200 and "style=" not in page.text
+    csv = mgr.get(f"/reporting/vulnerability.csv?{q}")
+    assert "CHG9" in csv.text and "'=CHG2" in csv.text and "attachment" in csv.headers["content-disposition"]
+    assert browser("alice").get("/reporting/vulnerability.csv").status_code == 404
+    assert browser("alice").get("/reporting/trends").status_code == 404
+    # a manager sees only the people below them
+    assert "Alice Test" not in browser("bob").get("/").text
+    assert mgr.get("/team", follow_redirects=False).headers["location"] == "/reporting/statistics"
+    assert mgr.get("/analysis", follow_redirects=False).headers["location"] == "/reporting/trends"
+    team = mgr.get("/approvals?year=2026&month=3").text
+    assert "Team sheets, March 2026" in team and "Carol Test" in team

@@ -15,8 +15,8 @@
     <tbody>
       <tr><th scope="row">Employee</th><td>Declares on-call and overtime, submits, withdraws; sees only their own data.</td></tr>
       <tr><th scope="row">Expert</th><td>On-call only; an intervention doubles the day's rate. Overtime is refused server-side.</td></tr>
-      <tr><th scope="row">Line manager</th><td>Anyone with direct reports. Approves/rejects everyone below them (skip-level included) and has the <em>Statistics</em> page. No downloads.</td></tr>
-      <tr><th scope="row">Management</th><td>Approval only: no on-call or overtime of their own (pages, submission and sheets refused server-side). Approves the people below them, so make them the line manager of those people; has Statistics. Set in Users; not part of exports.</td></tr>
+      <tr><th scope="row">Line manager</th><td>Anyone with direct reports. Approves/rejects everyone below them (skip-level included) and has <em>Reporting</em>. No payroll downloads.</td></tr>
+      <tr><th scope="row">Management</th><td>Approval only: no on-call or overtime of their own (pages, submission and sheets refused server-side). Approves the people below them, so make them the line manager of those people; has Reporting. Set in Users; not part of exports.</td></tr>
       <tr><th scope="row">IT Procurement</th><td>Downloads the whole-organisation payroll reports and records them as sent to Finance. Cannot open individual sheets. Set in Users or by <code>LDAP_GROUP_PROCUREMENT</code>.</td></tr>
       <tr><th scope="row">Administrator</th><td>Manages users, teams, grades, holidays, settings; reads the audit log; approves any sheet; reopens an approved sheet (audited).</td></tr>
     </tbody>
@@ -192,10 +192,22 @@ docker compose restart proxy</code></pre>
   </ul>
 </section>
 
+<section class="card docs" id="adm-servicenow">
+  <h2>ServiceNow data (Reporting)</h2>
+  <p>Import change exports in <a href="/admin/servicenow">Admin › ServiceNow data</a> (<code>.xlsx</code> or <code>.csv</code>, several at once). Required columns: <strong>Short description</strong> (or Title / Summary), <strong>Assigned to</strong>, <strong>Planned start date</strong>, <strong>Planned end date</strong> (<code>YYYY-MM-DD hh:mm:ss</code>). Optional: <strong>Number</strong>, <strong>Description</strong> (also searched for vulnerability keywords). Header names ignore case, spaces, underscores, hyphens and dots.</p>
+  <ul>
+    <li><strong>Duplicates are safe</strong>: repeated rows count once; a change number is taken from the latest import that has it, so a rescheduled change is not counted twice. A file that adds nothing is not stored.</li>
+    <li>People are matched to users by name; unmatched names are listed on the page and left out.</li>
+    <li>The business hours set on that page apply to all stored data.</li>
+  </ul>
+</section>
+
 <section class="card docs" id="adm-ops">
   <h2>Operations</h2>
+  <h3>Maintenance mode</h3>
+  <p><a href="/admin/settings#maintenance">Admin › Settings › Maintenance</a> shows a banner (with your optional message) on every page, the sign-in page included, and makes Timelog <strong>read-only</strong> for everyone except administrators: no saving, submitting, withdrawing, approving or other changes. Signing in, viewing and downloading reports still work. It stays on until you switch it off. Unsaved input of someone filling in a form when it starts is lost.</p>
   <ul>
-    <li><strong>Upload size</strong>: nginx allows 100 MB per request (Analysis, Import History) and 210 MB for a backup upload. The largest single Analysis / Import History file is <code>UPLOAD_MAX_MB</code> in <code>.env</code> (default 25 MB, maximum 90), then <code>docker compose up -d</code>. A bare nginx <strong>413</strong> page means the proxy still runs an old configuration: <code>docker compose restart proxy</code>.</li>
+    <li><strong>Upload size</strong>: nginx allows 100 MB per request (ServiceNow data, Import History) and 210 MB for a backup upload. The largest single ServiceNow / Import History file is <code>UPLOAD_MAX_MB</code> in <code>.env</code> (default 25 MB, maximum 90), then <code>docker compose up -d</code>. A bare nginx <strong>413</strong> page means the proxy still runs an old configuration: <code>docker compose restart proxy</code>.</li>
     <li><strong><a href="/admin/backup">Backup</a></strong>: create, download, upload, delete, restore (writes a safety copy first), and a daily/weekly schedule (UTC, number kept). Files are AES-256-GCM encrypted with a key from <code>BACKUP_PASSPHRASE</code> (else <code>SECRET_KEY</code>): <strong>store it separately</strong>, a backup cannot be read without it. They live in <code>backups/</code> next to <code>docker-compose.yml</code>; copy them off the host regularly.</li>
     <li><strong>Settings</strong> switch features: time in lieu, signature on submission, amounts visible to employees, on-call rotation, cut-off day.</li>
     <li><strong>Logs</strong>: <code>docker compose logs -f app proxy</code>. <strong>Health</strong>: <code>GET /healthz</code>.</li>

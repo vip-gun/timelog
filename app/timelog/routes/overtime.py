@@ -8,6 +8,7 @@ from .. import calc, workflow
 from ..calendar_utils import day_type, fmt_minutes, holiday_names, month_bounds, parse_hhmm, shift_month
 from ..config import get_settings
 from ..db import get_db
+from ..maintenance import is_locked
 from ..models import KIND_OVERTIME, PAID, OvertimeEntry, User
 from ..security import current_user, flash, verify_csrf
 from ..web import redirect, render
@@ -46,8 +47,9 @@ def _page(request: Request, year: int, month: int, user_id: Optional[int], me: U
     start, end = month_bounds(year, month)
     sheets = workflow.get_sheets(db, target, KIND_OVERTIME, year, month)
     blocks = []
+    locked = is_locked(request, me)
     for sheet in sheets:
-        perms = sheet_permissions(me, target, sheet)
+        perms = sheet_permissions(me, target, sheet, locked)
         blocks.append({"sheet": sheet, "entries": sheet.overtime_entries,
                        "totals": calc.overtime_totals(sheet.overtime_entries), **perms})
     own = me.id == target.id
@@ -58,7 +60,7 @@ def _page(request: Request, year: int, month: int, user_id: Optional[int], me: U
     latest = sheets[-1] if sheets else None
     # The monthly grid edits the latest sheet when it is a draft / rejected one; after an approval (or with no sheet yet)
     # saving opens a new (supplementary) sheet. While the sheet is submitted the month is read-only.
-    can_add = own and not target.is_expert
+    can_add = own and not target.is_expert and not locked
     grid_sheet = latest if latest is not None and latest.editable else None
     grid_active = can_add and _in_window(start, end, first, last) and (latest is None or latest.status != "submitted")
     window_oncall = set(workflow.oncall_dates(db, target, first, last)) if own else set()
@@ -104,7 +106,7 @@ def _page(request: Request, year: int, month: int, user_id: Optional[int], me: U
         "step": s.overtime_step_minutes,
         "month_in_window": _in_window(start, end, first, last),
         "prev_month": shift_month(year, month, -1), "next_month": shift_month(year, month, 1),
-        **(submission_context(db, me, year, month) if own else {}),
+        **(submission_context(db, me, year, month) if own and not locked else {}),
     })
 
 

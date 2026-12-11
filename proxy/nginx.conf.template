@@ -51,9 +51,8 @@ server {
         proxy_read_timeout 60s;
     }
 
-    # File uploads need more than the 2 MB default: the Analysis export (app limit 10 MB), Import History (several workbooks,
-    # 15 MB each) and the backup upload (app limit 200 MB). The application enforces its own limits and shows a message.
-    location ~ ^/(analysis|admin/import)$ {
+    # File uploads need more than the 2 MB default: ServiceNow exports, Import History (several workbooks) and the backup upload (app limit 200 MB). The application enforces its own limits and shows a message.
+    location ~ ^/admin/(servicenow|import)$ {
         client_max_body_size 100m;
         proxy_pass http://timelog_app;
         proxy_http_version 1.1;

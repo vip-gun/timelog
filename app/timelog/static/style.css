@@ -704,3 +704,17 @@ pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
 .inline-form { align-items: center; }
 .inline-form > label { display: flex; align-items: center; gap: .6rem; }
 .inline-form > label > select, .inline-form > label > input { margin-top: 0; }
+
+/* ------------------------------------------------------------------ reporting */
+:root { --s-vuln: #7B4FA3; }
+@media screen and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --s-vuln: #B58BD6; } }
+:root[data-theme="dark"] { --s-vuln: #B58BD6; }
+.s-a { fill: var(--t-W); background: var(--t-W); } .s-b { fill: var(--t-H); background: var(--t-H); }
+.s-c { fill: var(--t-SAT); background: var(--t-SAT); } .s-v { fill: var(--s-vuln); background: var(--s-vuln); }
+.report-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(430px, 1fr)); gap: 1.4rem; align-items: start; }
+.report-pair > div { min-width: 0; }
+.delta { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.delta-up { color: var(--err-text); } .delta-down { color: var(--success); } .delta-same, .delta-none { color: var(--muted); }
+.report-filters { flex-wrap: wrap; }
+.report-filters label { display: flex; align-items: center; gap: .5rem; margin: 0; white-space: nowrap; }
+.report-filters select { width: auto; }

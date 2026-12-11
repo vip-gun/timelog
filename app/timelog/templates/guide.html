@@ -11,7 +11,7 @@
   {% if oncall_enabled %}<a href="#oncall">Declaring on-call</a>{% endif %}
   {% if not user.is_management %}<a href="#overtime">Declaring overtime</a>
   <a href="#submit">Submitting</a>{% endif %}
-  {% if is_manager or user.is_admin %}<a href="#manager">For managers</a><a href="#ooh">Analysis</a>{% endif %}
+  {% if is_manager or user.is_admin %}<a href="#manager">For managers</a><a href="#reporting">Reporting</a>{% endif %}
   <a href="#late">Deadlines</a>
   <a href="#faq">Problems</a>
 </nav>
@@ -24,7 +24,7 @@
   <ol>
     <li>Open <a href="/approvals">Approvals</a>: sheets of the people below you waiting for a decision.</li>
     <li><strong>Approve</strong>, or <strong>Reject</strong> with a comment the employee will read.</li>
-    <li><a href="/team">Statistics</a> shows the status of your team.</li>
+    <li>The bottom of <a href="/approvals">Approvals</a> shows the status of your team's sheets; <a href="/reporting">Reporting</a> shows the figures.</li>
   </ol>
   {% else %}
   <ol>
@@ -136,8 +136,8 @@
   <p>You review everyone below you, including their reports (skip-level, e.g. when their manager is away). Nobody approves their own sheet.</p>
   <ol>
     <li>Open <a href="/approvals">Approvals</a> (oldest first), check the sheet, then <strong>Approve</strong>, or <strong>Reject</strong> with a comment.</li>
-    <li><a href="/team">Statistics</a> has a menu on the left: <strong>Overview</strong> (your team's status and totals), then charts in two tabs: <strong>Experts</strong> (on-call days with an intervention) and <strong>Officers</strong> (overtime hours logged), switched from a menu on the left, each per person and day type with the monthly evolution and a trend per person. Choose the number of months and whether submitted sheets count or only approved ones. No downloads: Finance reports come from IT Procurement.</li>
-    <li><a href="/analysis">Analysis</a>: upload a ServiceNow export to see each person's out-of-hours intervention hours and their monthly trend (details below).</li>
+    <li><a href="/approvals">Approvals</a> also lists your team's sheets month by month, with their status and the late claims.</li>
+    <li><a href="/reporting">Reporting</a>: statistics and trends (details below).</li>
   </ol>
   <img class="guide-shot" src="/static/guide/approvals.png?v={{ build.asset_tag }}" width="1950" height="675" alt="The Approvals page: the sheets waiting for your decision, with a Review button" loading="lazy">
   <ul>
@@ -149,18 +149,15 @@
 {% endif %}
 
 {% if is_manager or user.is_admin %}
-<section class="card docs" id="ooh">
-  <h2>Analysis</h2>
-  <p>For managers and administrators. Open <a href="/analysis">Analysis</a> and upload the ServiceNow export (<code>.xlsx</code> or <code>.csv</code>, up to {{ upload_max_mb }} MB). The first row must contain the columns <strong>Short description</strong>, <strong>Assigned to</strong>, <strong>Planned start date</strong> and <strong>Planned end date</strong>; dates are <code>YYYY-MM-DD hh:mm:ss</code>. The file is analysed in memory and is <strong>not stored</strong> unless you tick <strong>Save this data as a dataset</strong>.</p>
-  <img class="guide-shot" src="/static/guide/ooh.png?v={{ build.asset_tag }}" width="1950" height="1563" alt="The Analysis page: the Experts and Officers tabs, totals per day type and stacked bars of hours per person" loading="lazy">
+<section class="card docs" id="reporting">
+  <h2>Reporting</h2>
+  <p>For managers (the people below them) and administrators (everyone). Filter by year, period (year, quarter or month), team, and whether submitted sheets count or only approved ones. A running period stops today and is compared with the same days of the year before. <strong>Red ▲ is an increase, green ▼ a decrease.</strong></p>
   <ul>
-    <li>One export can hold both populations: you upload it once and the results come in two tabs on the left, <strong>Experts</strong> and <strong>Officers</strong>. People are matched to Timelog users by name: Experts, managers and Management accounts go under <strong>Experts</strong>, everybody else under <strong>Officers</strong>; header names are not case sensitive; names that match no single user are listed and left out of both.</li>
-    <li><strong>Click a chart</strong> to open the list of items behind it in a popup (the Number column is the ServiceNow change request number). The same works on the Statistics charts.</li>
-    <li><strong>Business day</strong>: only the hours outside the working hours count (default 09:00–18:00, editable on the form). <strong>Saturday</strong>, <strong>Sunday</strong> and <strong>public holiday</strong>: every hour counts. A holiday that falls on a weekend counts as a holiday.</li>
-    <li>An intervention running past midnight is split per day. Overlapping interventions of the same person are merged, so no hour is counted twice.</li>
-    <li>Rows without assignee or with unreadable or inverted dates are skipped and listed; interventions longer than 24 h are flagged so you can check the planned dates.</li>
-    <li><strong>Saved datasets</strong>: tick <em>Save this data as a dataset</em> to keep an analysis. Saved datasets are listed under the upload form: tick one or several and press <em>Visualise selected</em> to see them together (the same intervention saved twice is counted once). Open a dataset to rename it, correct, add or delete interventions, or delete it. Only the person who saved a dataset, or an administrator, can change it; other managers can view it.</li>
-    <li>The page shows totals, hours per person by day type, the monthly evolution of the team, one trend chart per person on a common scale, and a person × month table.</li>
+    <li><strong>Statistics</strong>, per team and per person: on-call sessions (consecutive days booked) and days, overtime sessions and hours, and for Experts the interventions and out-of-hours hours from ServiceNow.</li>
+    <li><strong>Trends › Interventions</strong>: by month (last 12), quarter (last 8) or year, against the same period a year earlier, plus Officers' overtime hours.</li>
+    <li><strong>Trends › Weekends worked</strong>: weekends with overtime, a ServiceNow change out of hours or an on-call intervention. Being on call without being called is shown separately.</li>
+    <li><strong>Trends › Vulnerability Management</strong>: interventions whose title or description mentions a vulnerability or a CVE, against all others, with the list of change numbers and a CSV export.</li>
+    <li><strong>Interventions</strong>: for Experts, managers and Management accounts, one ServiceNow change per person with time outside business hours; for everybody else, one overtime session. ServiceNow data is imported by an administrator.</li>
   </ul>
 </section>
 
@@ -176,6 +173,7 @@
 
 <section class="card docs" id="faq">
   <h2>Problems</h2>
+  <p><strong>"Maintenance in progress" banner:</strong> Timelog is read-only for a while. You can view your sheets; save and submit once the banner is gone. Check the payroll deadline if it is close.</p>
   <dl class="faq">
     {% if not oncall_enabled %}
     <dt>No On-call menu.</dt>

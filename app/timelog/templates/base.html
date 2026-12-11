@@ -31,9 +31,8 @@
     {% if not user.is_expert and not user.is_management %}<a href="/overtime" class="{{ 'active' if path.startswith('/overtime') }}">Overtime</a>{% endif %}
     {% if is_manager or user.is_admin %}
       <a href="/approvals" class="{{ 'active' if path.startswith('/approvals') }}">Approvals</a>
-      <a href="/team" class="{{ 'active' if path.startswith('/team') }}">Statistics</a>
+      <a href="/reporting/statistics" class="{{ 'active' if path.startswith('/reporting') }}">Reporting</a>
     {% endif %}
-    {% if is_manager or user.is_admin %}<a href="/analysis" class="{{ 'active' if path.startswith('/analysis') }}">Analysis</a>{% endif %}
     {% if user.is_procurement or user.is_admin %}<a href="/payroll" class="{{ 'active' if path.startswith('/payroll') }}">Payroll</a>{% endif %}
     <a href="/guide" class="guide-link {{ 'active' if path.startswith('/guide') }}">User Guide</a>
   </nav>
@@ -81,6 +80,11 @@
 </header>
 {% endif %}
 <main class="container page">
+  {% if maintenance %}
+  <div class="banner banner-error" role="status"><strong>Maintenance in progress.</strong>
+    {% if user and user.is_admin %}Timelog is read-only for everyone except administrators.{% else %}Timelog is read-only: you can view your data but not change it.{% endif %}
+    {{ maintenance.message }}</div>
+  {% endif %}
   {% for n in notices %}
   <div class="banner {{ 'banner-error' if n.kind == 'late' else 'banner-info' }} notice" role="status">
     <span>{{ n.message }}</span>

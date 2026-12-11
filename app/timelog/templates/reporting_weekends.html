@@ -1,0 +1,19 @@
+{% extends "_report_base.html" %}
+{% from "_report_macros.html" import legend, delta, hbars_svg %}
+{% from "_macros.html" import empty_state %}
+{% block report %}
+<p class="muted">Weekends with work done: {{ cur.label }}, compared with {{ prev.label }}. A team's figure adds up its members' weekends.</p>
+{% for g in groups %}
+<section class="card">
+  <h2>{{ g.title }}</h2>
+  {% if g.rows %}
+  {{ legend(series) }}
+  {{ hbars_svg(g.chart, "Weekends worked " ~ g.title|lower) }}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">{{ g.title[4:]|title }}</th><th scope="col" class="r">Worked</th><th scope="col" class="r">A Year Earlier</th><th scope="col" class="r">Change</th><th scope="col" class="r">On Call</th>{% for y in history %}<th scope="col" class="r">{{ y }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for r in g.rows %}<tr><th scope="row">{{ r.name }}</th><td class="r"><strong>{{ r.now }}</strong></td><td class="r">{{ r.before }}</td><td class="r">{{ delta(change(r.now, r.before)) }}</td><td class="r">{{ r.on_call }}</td>{% for v in r.years %}<td class="r">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}{{ empty_state("No weekend work recorded.") }}{% endif %}
+</section>
+{% endfor %}
+{% endblock %}
