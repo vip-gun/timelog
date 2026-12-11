@@ -94,6 +94,25 @@ def _date(v) -> Optional[dt.date]:
     return v if isinstance(v, dt.date) else None
 
 
+def _day_of(v, month: dt.date) -> Optional[dt.date]:
+    """Date of an overtime day column. Only the day number of row 2 is used, with the month and year of A2: the reference
+    workbook keeps last year's dates behind the day numbers it displays."""
+    d = _date(v)
+    if d is not None:
+        if d.month != month.month:
+            return None                          # a column running into the next month
+        day = d.day
+    else:
+        n = _num(v)
+        if n is None or n != int(n):
+            return None
+        day = int(n)
+    try:
+        return month.replace(day=day)
+    except ValueError:                           # 29-31 in a shorter month
+        return None
+
+
 def _open(data: bytes):
     if len(data) > max_bytes():
         raise ImportError_(f"File too large (max {max_bytes() // (1024 * 1024)} MB).")
@@ -149,28 +168,40 @@ def parse_overtime(data: bytes) -> Tuple[List[OvertimeRecord], List[str]]:
     wb, records, warnings = _open(data), [], []
     for ws in wb.worksheets:
         first = _date(ws.cell(2, 1).value)
-        if first is None or not isinstance(ws.cell(2, FIRST_DAY_COL).value, (dt.date, dt.datetime)):
+        if first is None:
             continue                                         # READ FIRST etc.
+        first = first.replace(day=1)
+        dates = {c: _day_of(ws.cell(2, c).value, first) for c in range(FIRST_DAY_COL, FIRST_DAY_COL + DAY_COLS)}
+        if not any(dates.values()):
+            continue
         if "late" in ws.title.lower():
             warnings.append(f"Tab '{ws.title}' skipped: late-claim tabs cannot be placed in a payroll period.")
             continue
-        dates = {c: _date(ws.cell(2, c).value) for c in range(FIRST_DAY_COL, FIRST_DAY_COL + DAY_COLS)}
+        blank = 0
         for r in range(4, ws.max_row + 1):
             last, firstn, comp = ws.cell(r, 1).value, ws.cell(r, 2).value, ws.cell(r, 3).value
-            if not isinstance(comp, str) or comp.strip().lower() not in ("paid", "til") or not (last or firstn):
-                continue
-            rec = OvertimeRecord(f"{firstn or ''} {last or ''}".strip(), first.year, first.month, ws.title,
-                                 TIL if comp.strip().lower() == "til" else PAID)
+            days = {}
             for c, d in dates.items():
                 h = _num(ws.cell(r, c).value)
-                if d and (d.year, d.month) == (first.year, first.month) and h and h > 0:
-                    rec.days[d] = h
+                if d and h and h > 0:
+                    days[d] = h
+            if not days or not (last or firstn):
+                continue
+            kind = str(comp or "").strip().lower()
+            if kind not in ("", "paid", "til"):
+                warnings.append(f"Tab '{ws.title}', row {r} skipped: column C must be Paid, TIL or empty.")
+                continue
+            blank += not kind
+            rec = OvertimeRecord(f"{firstn or ''} {last or ''}".strip(), first.year, first.month, ws.title,
+                                 TIL if kind == "til" else PAID, days)
             rec.night = {t: _num(ws.cell(r, c).value) or Decimal(0) for t, c in NIGHT_COLS.items()}
             rec.credit = next((v for v in (_num(ws.cell(r, c).value) for c in CREDIT_COLS) if v), Decimal(0))
-            if rec.days:
-                records.append(rec)
+            records.append(rec)
+        if blank:
+            warnings.append(f"Tab '{ws.title}': {blank} row(s) without Paid/TIL in column C are imported as Paid.")
     if not records:
-        raise ImportError_("No overtime data found: expected tabs with the month in A2, dates in row 2 and one row per employee and Paid/TIL.")
+        raise ImportError_(" ".join(["No overtime data found: expected tabs with the month in A2, day columns in row 2 and "
+                                     "one row per employee with hours."] + warnings))
     return records, warnings
 
 

@@ -1,8 +1,14 @@
 import datetime as dt
+import io
+import re
+import zipfile
 from decimal import Decimal
+
+from openpyxl import Workbook
 
 from timelog import reporting as rep
 from timelog.models import OnCallDay, OohDataset, OohIntervention, OvertimeEntry, Sheet
+from timelog.ooh_report import parse_file
 
 
 def _ot(day, start, end, ref="", text=""):
@@ -119,3 +125,24 @@ def test_pages_scope_and_csv(browser, db, users):
     assert mgr.get("/analysis", follow_redirects=False).headers["location"] == "/reporting/trends"
     team = mgr.get("/approvals?year=2026&month=3").text
     assert "Team sheets, March 2026" in team and "Carol Test" in team
+
+
+def test_workbook_declaring_a_wrong_size_is_read_in_full():
+    """Some exports state that the sheet is only A1 although it holds a whole table."""
+    wb = Workbook()
+    wb.active.append(["Number", "State", "Short description", "Type", "Planned start date", "Planned end date",
+                      "Assigned to"])
+    wb.active.append(["CHG001", "Closed", "Fix", "Normal", "2026-12-10 18:00:00", "2026-12-10 19:00:00",
+                      "Alice Example"])
+    saved, patched = io.BytesIO(), io.BytesIO()
+    wb.save(saved)
+    with zipfile.ZipFile(saved) as source, zipfile.ZipFile(patched, "w") as target:
+        for name in source.namelist():
+            content = source.read(name)
+            if name == "xl/worksheets/sheet1.xml":
+                content = re.sub(rb'<dimension ref="[^"]+"\s*/>', b'<dimension ref="A1"/>', content)
+            target.writestr(name, content)
+
+    parsed = parse_file(patched.getvalue(), "change_request.xlsx")
+
+    assert [(i.number, i.person) for i in parsed.items] == [("CHG001", "Alice Example")]

@@ -182,6 +182,7 @@ docker compose restart proxy</code></pre>
 
 <section class="card docs" id="adm-import">
   <h2>Import history (backfill)</h2>
+  <p>Overtime workbooks: the month and year come from cell A2 (row 2 gives the day numbers), tabs such as READ FIRST are ignored, and a row with hours but nothing in column C is imported as Paid (reported on the result page).</p>
   <p>Admin › <a href="/admin/import">Import History</a> loads past months from the Finance workbooks (the same layout the Payroll page downloads). Upload the on-call workbooks, the overtime workbooks, or both (several files at once are fine: the Payroll page gives one workbook per month). A single workbook can also hold <strong>one sheet per month</strong>, such as a yearly file: every sheet is read, using the dates in its header (row 3 for on-call, A2 and row 2 for overtime), whatever the sheet is called. Keep <strong>Dry run</strong> ticked first: it lists the sheets that would be created and the rows that would be skipped, and saves nothing.</p>
   <ul>
     <li>Each tab is a work month and each employee row becomes an <strong>approved sheet already sent to Finance</strong> (payroll period = that month). No notice or e-mail is sent.</li>

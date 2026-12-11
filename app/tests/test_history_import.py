@@ -136,3 +136,28 @@ def test_one_workbook_with_a_sheet_per_month(browser, db, users):
     assert db.query(OnCallDay).count() == want_days and sum(e.hours for e in db.query(OvertimeEntry)) == want_hours
     assert {(s.year, s.month, s.kind) for s in db.query(Sheet)} == {(2026, 3, "oncall"), (2026, 4, "oncall"), (2026, 3, "overtime"), (2026, 4, "overtime")}
     assert db.query(PayrollRun).count() == 2                      # one run per month (payroll period)
+
+
+def test_hand_kept_overtime_workbook():
+    """READ FIRST tab, last year's dates behind the day numbers, column C left empty."""
+    import io
+
+    from openpyxl import Workbook
+    wb = Workbook()
+    wb.active.title = "READ FIRST"
+    wb.active["A2"] = "DEADLINE"
+    ws = wb.create_sheet("NOV 2026")
+    ws["A2"] = dt.datetime(2026, 11, 1)
+    for day in range(1, 31):
+        ws.cell(2, 3 + day, dt.datetime(2025, 11, day))
+    ws["C3"] = "Add PAID or TIL"
+    for row, (last, first, comp) in enumerate((("One", "Ann", None), ("Two", "Ben", "TIL"), ("Three", "Cat", "??")), start=4):
+        ws.cell(row, 1, last), ws.cell(row, 2, first), ws.cell(row, 3, comp)
+        ws.cell(row, 3 + 14, 6)
+    ws.cell(10, 1, "Nobody")                                        # a name without hours
+    buf = io.BytesIO()
+    wb.save(buf)
+    recs, warnings = hi.parse_overtime(buf.getvalue())
+    assert [(r.name, r.comp, r.days) for r in recs] == [
+        ("Ann One", "PAID", {dt.date(2026, 11, 14): Decimal(6)}), ("Ben Two", "TIL", {dt.date(2026, 11, 14): Decimal(6)})]
+    assert "row 6 skipped" in warnings[0] and "1 row(s) without Paid/TIL" in warnings[1]

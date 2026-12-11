@@ -83,8 +83,9 @@ def _map_header(header: List) -> Dict[str, int]:
                 break
     missing = [REQUIRED[k][0] for k in REQUIRED if k not in out]
     if missing:
+        found = ", ".join(str(h).strip()[:40] for h in header[:12] if str(h or "").strip())
         raise OohError("Missing column(s): " + ", ".join(missing) + ". Expected Short description, Assigned to, "
-                       "Planned start date, Planned end date in the first row.")
+                       "Planned start date, Planned end date in the first row. Found: " + (found or "nothing") + ".")
     return out
 
 
@@ -117,6 +118,7 @@ def _rows_from_file(data: bytes, filename: str) -> List[List]:
             raise OohError("The file is not a readable .xlsx workbook.") from exc
         try:
             ws = wb.worksheets[0]
+            ws.reset_dimensions()               # some exports declare a wrong sheet size (e.g. only A1): read every cell
             rows = []
             for r in ws.iter_rows(values_only=True):
                 rows.append(list(r))
