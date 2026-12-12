@@ -26,16 +26,6 @@
 </svg>
 {%- endmacro %}
 
-{% macro stacked_svg(c, label) -%}
-{{ svg_open(c, label) }}
-  {% for r in c.rows %}
-  <text class="axis name" x="{{ c.label_w - 9 }}" y="{{ r.y + 18 }}" text-anchor="end">{{ r.name|truncate(21, True, "…", 0) }}</text>
-  {% for b in r.bars %}<rect class="{{ b.css }}" x="{{ b.x }}" y="{{ r.y + 2 }}" width="{{ b.w }}" height="22" rx="5"><title>{{ b.title }}</title></rect>{% if b.text %}<text class="axis in" x="{{ b.tx }}" y="{{ r.y + 17 }}" text-anchor="middle">{{ b.text }}</text>{% endif %}{% endfor %}
-  <text class="axis val" x="{{ r.end }}" y="{{ r.y + 17 }}">{{ r.total }}</text>
-  {% endfor %}
-</svg>
-{%- endmacro %}
-
 {% macro columns_svg(c, label) -%}
 {{ svg_open(c, label) }}
   {% for t in c.ticks %}<line class="grid-line" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ t.y }}" y2="{{ t.y }}"/><text class="axis" x="{{ c.left - 7 }}" y="{{ t.y + 4 }}" text-anchor="end">{{ t.text }}</text>{% endfor %}
@@ -51,14 +41,21 @@
 {{ svg_open(c, label) }}
   {% for a in c.arcs %}<path class="{{ a.css }}" d="{{ a.d }}"><title>{{ a.title }}</title></path>{% if a.text %}<text class="axis in" x="{{ a.tx }}" y="{{ a.ty }}" text-anchor="middle">{{ a.text }}</text>{% endif %}{% endfor %}
   <text class="axis total" x="{{ c.cx }}" y="{{ c.cy + 5 }}" text-anchor="middle">{{ c.total }}</text>
-  <text class="axis small" x="{{ c.cx }}" y="{{ c.cy + 21 }}" text-anchor="middle">total</text>
+  <text class="axis small" x="{{ c.cx }}" y="{{ c.cy + 21 }}" text-anchor="middle">{{ c.sub }}</text>
   {% for l in c.legend %}<rect class="{{ l.css }}" x="{{ l.x }}" y="{{ l.y }}" width="12" height="12" rx="3"/><text class="axis name" x="{{ l.x + 20 }}" y="{{ l.y + 11 }}">{{ l.name|truncate(24, True, "…", 0) }}</text><text class="axis val" x="{{ c.value_x }}" y="{{ l.y + 11 }}" text-anchor="end">{{ l.value }}</text>{% endfor %}
 </svg>
 {%- endmacro %}
 
-{% macro pie_svg(c, label) -%}
+{% macro heatmap_svg(c, label) -%}
 {{ svg_open(c, label) }}
-  {% for a in c.slices %}<path class="{{ a.css }}" d="{{ a.d }}"><title>{{ a.title }}</title></path>{% if a.label %}<text class="axis name" x="{{ a.tx }}" y="{{ a.ty }}" text-anchor="{{ a.anchor }}">{{ a.label }}</text><text class="axis" x="{{ a.tx }}" y="{{ a.ty + 13 }}" text-anchor="{{ a.anchor }}">{{ a.share }}</text>{% endif %}{% endfor %}
+  {% for b in c.bands %}
+  {% for m in b.months %}<text class="axis" x="{{ m.x }}" y="{{ m.y }}">{{ m.text }}</text>{% endfor %}
+  {% for l in b.labels %}<text class="axis" x="{{ 32 }}" y="{{ l.y }}" text-anchor="end">{{ l.text }}</text>{% endfor %}
+  {% endfor %}
+  {% for s in c.cells %}<rect class="hm hm{{ s.level }}{{ ' hm-future' if s.future }}" x="{{ s.x }}" y="{{ s.y }}" width="{{ c.square }}" height="{{ c.square }}" rx="4"><title>{{ s.title }}</title></rect>{% if s.text %}<text class="axis hmt hmt{{ s.level }}" x="{{ s.tx }}" y="{{ s.ty }}" text-anchor="middle">{{ s.text }}</text>{% endif %}{% endfor %}
+  <text class="axis small" x="{{ c.w - 200 }}" y="{{ c.legend_y + 12 }}" text-anchor="end">Fewer</text>
+  {% for l in c.legend %}<rect class="hm hm{{ l.level }}" x="{{ l.x }}" y="{{ c.legend_y }}" width="{{ c.square - 4 }}" height="{{ c.square - 4 }}" rx="3"/>{% endfor %}
+  <text class="axis small" x="{{ c.w - 64 }}" y="{{ c.legend_y + 12 }}">More people</text>
 </svg>
 {%- endmacro %}
 

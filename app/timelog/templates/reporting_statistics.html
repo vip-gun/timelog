@@ -14,13 +14,16 @@
 <section class="card" id="{{ b.code }}">
   <h2>{{ b.title }}</h2>
   {% if b.people %}
-  <div class="report-pair">
+  <div class="report-side">
+    <div>
+      <h3>Per Team</h3>
+      {{ hbars_svg(b.team_chart, b.title ~ " per team") }}
+      <h3>Per Person</h3>
+      {{ legend(team_series) }}
+      {{ hbars_svg(b.person_chart, b.title ~ " per person") }}
+    </div>
     <div><h3>Share Per Team</h3>{{ donut_svg(b.donut, b.title ~ " share per team") }}</div>
-    <div><h3>Per Team</h3>{{ hbars_svg(b.team_chart, b.title ~ " per team") }}</div>
   </div>
-  <h3>Per Person</h3>
-  {{ legend(team_series) }}
-  {{ hbars_svg(b.person_chart, b.title ~ " per person") }}
   <details class="details-toggle"><summary>Table</summary>
     {% for rows, who in [(b.teams, "Team"), (b.people, "Person")] %}
     <div class="table-wrap"><table class="table">

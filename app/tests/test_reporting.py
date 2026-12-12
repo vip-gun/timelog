@@ -107,9 +107,20 @@ def test_vulnerabilities_tackled_in_business_hours(browser, db, users):
     assert [c.number for c in f.in_hours if c.vuln] == ["CHG7"]
     assert [i.number for i in f.interventions if i.vuln] == ["CHG9"]
     page = browser("manager").get("/reporting/trends?tab=vulnerability&year=2026&part=m3").text
-    assert "Vulnerabilities Tackled During Business Hours" in page and "CHG7" in page
+    assert "Business Hours And Out Of Hours" in page and "CHG7" in page and "CHG9" in page and "All Interventions" not in page and "Split Over Time" not in page
     csv = browser("manager").get("/reporting/vulnerability.csv?year=2026&part=m3").text
     assert "CVE fix in the day,Business hours" in csv
+
+
+def test_weekend_calendar(db, users):
+    _seed(db, users)
+    f = rep.load(db, users["manager"])
+    weekends = rep.weekend_map(rep.worked(f), rep.full_period(2026, "m3"), dt.date(2026, 12, 12))
+    assert [w["saturday"].day for w in weekends] == [7, 14, 21, 28]
+    assert weekends[0]["sat"] == {users["alice"].id} and not weekends[0]["sun"] and not weekends[1]["sat"]
+    assert not any(w["future"] for w in weekends)
+    assert len(rep.weekend_map([], rep.full_period(2026, "y"), dt.date(2026, 3, 1))) == 52
+    page = browser_page = None
 
 
 def test_axis_follows_the_data():

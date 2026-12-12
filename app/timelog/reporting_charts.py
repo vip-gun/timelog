@@ -59,24 +59,6 @@ def hbars(rows: Sequence[tuple], label: str, width: int = HALF) -> dict:
     return {"w": width, "h": len(rows) * 40 + 4, "label_w": label_w, "rows": out}
 
 
-def stacked_hbars(rows: Sequence[tuple], series: List[Series], width: int = HALF) -> dict:
-    """rows = [(name, v1, v2, ...)]: one bar per name, split by series, values inside and the total at the end."""
-    label_w, tail = 144, 44
-    area = width - label_w - tail
-    peak = max((sum(r[1:]) for r in rows), default=0) or 1
-    out = []
-    for n, (name, *values) in enumerate(rows):
-        x, bars = float(label_w), []
-        for (css, series_name), v in zip(series, values):
-            w = v / peak * area
-            if v > 0:
-                bars.append({"x": round(x, 1), "w": round(max(w, 2), 1), "css": css, "title": f"{name} · {series_name}: {fmt(v)}",
-                             "text": fmt(v) if w >= 22 else "", "tx": round(x + w / 2, 1)})
-            x += w
-        out.append({"name": name, "y": n * 30 + 2, "bars": bars, "total": fmt(sum(values)), "end": round(x + 6, 1)})
-    return {"w": width, "h": len(rows) * 30 + 4, "label_w": label_w, "rows": out}
-
-
 def columns(labels: List[str], series: List[Series], data: List[Sequence[float]], stacked: bool = False,
             changes: Optional[list] = None, ylabel: str = "", width: int = FULL, height: int = 290) -> dict:
     """data[i] = one value per series for bucket labels[i]. `changes[i]` is written above bucket i."""
@@ -116,7 +98,7 @@ def columns(labels: List[str], series: List[Series], data: List[Sequence[float]]
             "notes": notes, "totals": totals, "ylabel": ylabel, "yt_y": round(top_pad + area_h / 2, 1)}
 
 
-def donut(items: Sequence[tuple], unit: str = "", width: int = HALF) -> dict:
+def donut(items: Sequence[tuple], unit: str = "", width: int = HALF, centre: str = "", sub: str = "total") -> dict:
     """items = [(name, value, css)]: shares as a ring with the total in the middle and a legend with values."""
     items = [i for i in items if i[1] > 0]
     total = sum(i[1] for i in items)
@@ -143,29 +125,36 @@ def donut(items: Sequence[tuple], unit: str = "", width: int = HALF) -> dict:
                        "x": 220 if beside else 24, "y": (max(cy - len(items) * 11, 4) if beside else 196) + n * 22})
         angle = end
     height = max([188] + [row["y"] + 18 for row in legend])
-    return {"w": width, "h": height, "cx": cx, "cy": cy, "arcs": arcs, "legend": legend, "total": f"{fmt(total)}{unit}",
-            "value_x": width - 8}
+    return {"w": width, "h": height, "cx": cx, "cy": cy, "arcs": arcs, "legend": legend, "total": centre or f"{fmt(total)}{unit}",
+            "sub": sub, "value_x": width - 8}
 
 
-def pie(items: Sequence[tuple], width: int = SIDE) -> dict:
-    """items = [(label, value, css)]: a full pie, each slice named with its share around it."""
-    items = [i for i in items if i[1] > 0]
-    total = sum(i[1] for i in items)
-    r, cx, cy = 84, width / 2, 128
-    slices, angle = [], -math.pi / 2
+def heatmap(weekends: Sequence[dict], width: int = WIDE) -> dict:
+    """A calendar of weekends, like a contribution graph: one column per weekend, a Saturday and a Sunday square.
 
-    def point(radius, a):
-        return f"{cx + radius * math.cos(a):.2f} {cy + radius * math.sin(a):.2f}"
-
-    for label, value, css in items:
-        share = value / total
-        sweep = min(share, 0.9999) * 2 * math.pi
-        end, mid = angle + sweep, angle + sweep / 2
-        side = math.cos(mid)
-        slices.append({"css": css, "title": f"{label}: {fmt(value)} ({share:.0%})",
-                       "d": f"M {cx:.2f} {cy} L {point(r, angle)} A {r} {r} 0 {int(sweep > math.pi)} 1 {point(r, end)} Z",
-                       "label": label if share >= 0.04 else "", "share": f"{share:.0%}",
-                       "tx": round(cx + (r + 14) * side, 1), "ty": round(cy + (r + 18) * math.sin(mid), 1),
-                       "anchor": "middle" if abs(side) < 0.35 else "start" if side > 0 else "end"})
-        angle = end
-    return {"w": width, "h": 258, "slices": slices}
+    weekends = [{"saturday": date, "sat": [names], "sun": [names], "future": bool}]. A square is stronger the more people
+    worked that day (levels 1-4 relative to the busiest day) and carries their number. Long periods wrap into bands of 26."""
+    per_band, slot, square, left = 26, 22, 18, 38
+    busiest = max((max(len(w["sat"]), len(w["sun"])) for w in weekends), default=0) or 1
+    bands, cells = [], []
+    for b, start in enumerate(range(0, len(weekends), per_band)):
+        top = b * 84
+        months, last = [], None
+        for n, w in enumerate(weekends[start:start + per_band]):
+            x = left + n * slot
+            month = w["saturday"].month
+            if month != last:
+                months.append({"x": x, "y": top + 11, "text": w["saturday"].strftime("%b")})
+                last = month
+            for row, key, day in ((0, "sat", w["saturday"]), (1, "sun", w["saturday"] + __import__("datetime").timedelta(days=1))):
+                names = w[key]
+                level = 0 if not names else min(4, max(1, math.ceil(4 * len(names) / busiest)))
+                state = "not yet" if w["future"] else f"{len(names)} worked: " + ", ".join(sorted(names)) if names else "nobody"
+                cells.append({"x": x, "y": top + 18 + row * (square + 3), "level": level, "future": w["future"],
+                              "text": str(len(names)) if names else "", "tx": x + square / 2, "ty": top + 18 + row * (square + 3) + 13,
+                              "title": f"{day.strftime('%a %d %b %Y')} · {state}"})
+        bands.append({"months": months, "labels": [{"y": top + 18 + 13, "text": "Sat"}, {"y": top + 18 + square + 3 + 13, "text": "Sun"}]})
+    height = len(bands) * 84 + 24
+    legend = [{"x": width - 190 + n * 24, "level": n} for n in range(5)]
+    return {"w": width, "h": height, "bands": bands, "cells": cells, "square": square, "legend": legend,
+            "legend_y": height - 18, "busiest": busiest}

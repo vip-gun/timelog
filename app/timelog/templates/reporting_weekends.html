@@ -1,14 +1,20 @@
 {% extends "_report_base.html" %}
-{% from "_report_macros.html" import legend, delta, hbars_svg, columns_svg, pie_svg %}
+{% from "_report_macros.html" import legend, delta, hbars_svg, columns_svg, heatmap_svg, donut_svg %}
 {% from "_macros.html" import empty_state %}
 {% block report %}
 <p class="muted">Weekends with work done: {{ cur.label }}, compared with {{ prev.label }}. A team's figure adds up its members' weekends.</p>
 <section class="card">
-  <h2>Weekends Worked Per Month</h2>
+  <h2>Weekends Worked Over The Year</h2>
+  <p class="muted small">One column per weekend; the darker the square, the more people worked that day.</p>
   <div class="report-side">
-    <div>{{ legend(year_series) }}{{ columns_svg(month_chart, "Weekends worked per month") }}</div>
-    <div><h3>Split Over {{ cur.label }}</h3>{% if pie %}{{ pie_svg(pie, "Share of the weekends worked per month") }}{{ legend(quarters) }}{% else %}{{ empty_state("No weekend work.") }}{% endif %}</div>
+    <div>{% if heatmap %}{{ heatmap_svg(heatmap, "Weekends on which people worked") }}{% else %}{{ empty_state("No weekend in this period.") }}{% endif %}</div>
+    <div><h3>{{ worked }} Out Of {{ weekend_total }} Weekends</h3>{{ donut_svg(weekend_pie, "Weekends worked out of the weekends of the period") }}</div>
   </div>
+</section>
+<section class="card">
+  <h2>Weekends Worked Per Month</h2>
+  {{ legend(year_series) }}
+  {{ columns_svg(month_chart, "Weekends worked per month") }}
 </section>
 {% for g in groups %}
   <section class="card">

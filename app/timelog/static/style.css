@@ -706,9 +706,17 @@ pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
 .inline-form > label > select, .inline-form > label > input { margin-top: 0; }
 
 /* ------------------------------------------------------------------ reporting */
-:root { --c0: #B4BDC7; --c1: #0F9D9A; --c2: #7B3F98; --c3: #E8710A; --c4: #3B78D8; --c5: #7A9A01; --c6: #C2255C; --c7: #B8860B; --c8: #4A3AA7; }
-@media screen and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --c0: #56667A; --c1: #14A8A4; --c2: #A367C0; --c3: #D9690A; --c4: #4F8BE6; --c5: #6F9F20; --c6: #E0487C; --c7: #B08608; --c8: #7D6FE0; } }
-:root[data-theme="dark"] { --c0: #56667A; --c1: #14A8A4; --c2: #A367C0; --c3: #D9690A; --c4: #4F8BE6; --c5: #6F9F20; --c6: #E0487C; --c7: #B08608; --c8: #7D6FE0; }
+:root { --c0: #B4BDC7; --c1: #962232; --c2: #7B3F98; --c3: #E8710A; --c4: #3B78D8; --c5: #7A9A01; --c6: #C2255C; --c7: #B8860B; --c8: #4A3AA7; }
+@media screen and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --c0: #56667A; --c1: #D4565C; --c2: #A367C0; --c3: #D9690A; --c4: #4F8BE6; --c5: #6F9F20; --c6: #E0487C; --c7: #B08608; --c8: #7D6FE0; } }
+:root[data-theme="dark"] { --c0: #56667A; --c1: #D4565C; --c2: #A367C0; --c3: #D9690A; --c4: #4F8BE6; --c5: #6F9F20; --c6: #E0487C; --c7: #B08608; --c8: #7D6FE0; }
+:root { --hm0: #E4EAF0; --hm1: #F2D4D7; --hm2: #DD9BA2; --hm3: #BC4A59; --hm4: #8A1C2B; --hmt1: #1F2D3A; --hmt2: #1F2D3A; --hmt3: #FFFFFF; --hmt4: #FFFFFF; --c9: #DDE3EA; }
+@media screen and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --hm0: #26313D; --hm1: #5B1E27; --hm2: #8A2B37; --hm3: #C0434F; --hm4: #F08A93; --hmt1: #ECF0F4; --hmt2: #ECF0F4; --hmt3: #0F161D; --hmt4: #0F161D; --c9: #2F3B49; } }
+:root[data-theme="dark"] { --hm0: #26313D; --hm1: #5B1E27; --hm2: #8A2B37; --hm3: #C0434F; --hm4: #F08A93; --hmt1: #ECF0F4; --hmt2: #ECF0F4; --hmt3: #0F161D; --hmt4: #0F161D; --c9: #2F3B49; }
+.c9 { fill: var(--c9); background: var(--c9); }
+.hm0 { fill: var(--hm0); } .hm1 { fill: var(--hm1); } .hm2 { fill: var(--hm2); } .hm3 { fill: var(--hm3); } .hm4 { fill: var(--hm4); }
+.report-chart .hm { stroke: none; } .report-chart .hm-future { opacity: .45; }
+.report-chart .axis.hmt { font-size: 10.5px; font-weight: 700; }
+.hmt1 { fill: var(--hmt1) !important; } .hmt2 { fill: var(--hmt2) !important; } .hmt3 { fill: var(--hmt3) !important; } .hmt4 { fill: var(--hmt4) !important; }
 .c0 { fill: var(--c0); background: var(--c0); }
 .c1 { fill: var(--c1); background: var(--c1); }
 .c2 { fill: var(--c2); background: var(--c2); }
@@ -739,6 +747,7 @@ pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
 .split-head { margin: 0 0 .8rem; padding-bottom: .4rem; border-bottom: 3px solid var(--c1); font-size: 1.2rem; }
 .split-head.oncall { border-bottom-color: var(--c2); }
 .stats.vivid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stats.vivid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 900px) { .stats.vivid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .stats.vivid .stat::before { left: 0; right: 0; width: auto; height: 5px; border-radius: 0; }
 .stats.vivid .stat:nth-child(1)::before { background: var(--c2); } .stats.vivid .stat:nth-child(2)::before { background: var(--c1); }

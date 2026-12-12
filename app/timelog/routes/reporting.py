@@ -24,7 +24,6 @@ GRANULARITY = {"month": "Months", "quarter": "Quarters", "year": "Years"}
 MAX_ITEMS_SHOWN = 500
 NOW, EARLIER = "c1", "c0"
 EXPERTS, OFFICERS = ("c2", "Experts, managers (ServiceNow)"), ("c1", "Officers (overtime)")
-SPLIT = [("c6", "Vulnerability Management"), ("c0", "Other")]
 WHEN = [("c4", "Business hours"), ("c6", "Out of hours")]
 
 
@@ -69,9 +68,9 @@ def statistics(request: Request, team: str = "", status: str = "all", year: Opti
     colours = ctx["colours"]
     for b in blocks:
         unit = b["unit"]
-        b["team_chart"] = _bars([(n, a, z, colours.get(n, "c0")) for n, a, z in b["teams"]], cur, charts.HALF)
-        b["person_chart"] = _bars([(n, a, z, colours.get(t, "c0")) for (n, a, z), t in zip(b["people"], b["person_teams"])], cur)
-        b["donut"] = charts.donut([(n, a, colours.get(n, "c0")) for n, a, _z in b["teams"]], unit)
+        b["team_chart"] = _bars([(n, a, z, colours.get(n, "c0")) for n, a, z in b["teams"]], cur, charts.WIDE)
+        b["person_chart"] = _bars([(n, a, z, colours.get(t, "c0")) for (n, a, z), t in zip(b["people"], b["person_teams"])], cur, charts.WIDE)
+        b["donut"] = charts.donut([(n, a, colours.get(n, "c0")) for n, a, _z in b["teams"]], unit, charts.SIDE)
     work = rep.worked(facts)
     weekends = {"title": "Weekends Worked", "unit": "", "total": sum(rep.weekends(work, cur).values()),
                 "before": sum(rep.weekends(work, prev).values())}
@@ -143,91 +142,77 @@ def _weekends(ctx: dict, spans) -> dict:
                       key=lambda r: (-r["now"], -r["before"], r["name"].lower()))
         groups.append({"title": title, "who": who, "rows": rows,
                        "chart": _bars([(r["name"], r["now"], r["before"], r["css"]) for r in rows], cur) if rows else None})
-    return {"groups": groups, "history": [p.label for p in history], **_monthly_weekends(ctx, work)}
+    return {"groups": groups, "history": [p.label for p in history], **_monthly_weekends(ctx, work), **_weekend_overview(ctx, work)}
+
+
+def _weekend_overview(ctx: dict, work: list) -> dict:
+    """A calendar of the weekends of the selected period and how many of them somebody worked."""
+    f, today = ctx["facts"], ctx["today_date"]
+    weekends = rep.weekend_map(work, rep.full_period(ctx["year"], ctx["part"]), today)
+    names = lambda uids: [f.people[u].full_name for u in uids]
+    shown = [{"saturday": w["saturday"], "sat": names(w["sat"]), "sun": names(w["sun"]), "future": w["future"]} for w in weekends]
+    worked = sum(1 for w in weekends if w["sat"] or w["sun"])
+    coming = sum(1 for w in weekends if w["future"])
+    total = len(weekends)
+    slices = [("Weekends worked", worked, "c1"), ("Not worked", total - worked - coming, "c0"), ("Still to come", coming, "c9")]
+    return {"heatmap": charts.heatmap(shown) if shown else None, "worked": worked, "weekend_total": total,
+            "weekend_pie": charts.donut(slices, width=charts.SIDE, centre=f"{worked} / {total}", sub="weekends")}
 
 
 def _monthly_weekends(ctx: dict, work: list) -> dict:
-    """Weekends worked in each month of the selected period, and how they spread over it."""
+    """Weekends worked in each month of the selected period, against the same month a year earlier."""
     spans = rep.months(ctx["year"], ctx["part"], ctx["today_date"])
     values = [(sum(rep.weekends(work, m).values()), sum(rep.weekends(work, before).values())) for m, before in spans]
     chart = charts.columns([m.label for m, _ in spans], _year_series(), values,
-                           changes=[rep.change(a, b) for a, b in values], ylabel="Weekends", width=charts.WIDE)
-    quarter = [(m.start.month - 1) // 3 + 1 for m, _ in spans]
-    slices = [(rep.MONTHS[m.start.month - 1], now, f"c{q}") for (m, _), (now, _b), q in zip(spans, values, quarter)]
-    total = sum(now for now, _b in values)
-    quarters = []
-    for q in sorted(set(quarter)):
-        count = sum(now for (now, _b), of in zip(values, quarter) if of == q)
-        quarters.append((f"c{q}", f"Q{q}: {count}" + (f" ({count / total:.0%})" if total else "")))
-    return {"month_chart": chart, "pie": charts.pie(slices) if total else None, "quarters": quarters,
-            "year_series": _year_series()}
-
-
-def _groups(f, items_by_series: list, series: list, period) -> list:
-    """Per team and per person: one stacked bar each, one segment per list of `items_by_series`."""
-    out = []
-    for title, who, key in (("Per Team", "Team", lambda i: f.team(i.uid)),
-                            ("Per Person", "Person", lambda i: f.people[i.uid].full_name)):
-        values = [rep.totals(items, period, key=key) for items in items_by_series]
-        names = sorted(set().union(*values), key=lambda k: (-values[0].get(k, 0), -sum(v.get(k, 0) for v in values), k.lower()))
-        rows = [(k, *(v.get(k, 0) for v in values)) for k in names]
-        out.append({"title": title, "who": who, "chart": charts.stacked_hbars(rows, series) if rows else None, "rows": rows})
-    return out
+                           changes=[rep.change(a, b) for a, b in values], ylabel="Weekends")
+    return {"month_chart": chart, "year_series": _year_series()}
 
 
 def _vulnerability(ctx: dict, spans) -> dict:
-    f, cur, prev = ctx["facts"], ctx["cur"], ctx["prev"]
-    items = f.interventions
-    vuln = [i for i in items if i.vuln]
-    other = [i for i in items if not i.vuln]
-    groups = _groups(f, [vuln, other], SPLIT, cur)
-    for g in groups:
-        before = rep.totals(vuln, prev, key=(lambda i: f.team(i.uid)) if g["who"] == "Team"
-                            else (lambda i: f.people[i.uid].full_name))
-        g["rows"] = [{"name": k, "vuln": v, "other": o, "before": before.get(k, 0)} for k, v, o in g["rows"]]
-    roles = []
-    for label, group in (("Experts, managers", True), ("Officers", False)):
-        mine = [i for i in items if (i.uid in f.sn_people) is group]
-        count = _count([i for i in mine if i.vuln], cur)
-        roles.append((label, count, _count(mine, cur) - count))
-    rows = rep.trend(vuln, spans, False, f.first_date)
+    """Only what mentions a vulnerability: overtime and ServiceNow changes out of hours, and changes done in business hours."""
+    f, cur, prev, colours = ctx["facts"], ctx["cur"], ctx["prev"], ctx["colours"]
+    out = [i for i in f.interventions if i.vuln]
+    inside = [i for i in f.in_hours if i.vuln]
+    everything = out + inside
+    rows = rep.trend(everything, spans, False, f.first_date)
     labels = [r["label"] for r in rows]
-    mix = charts.columns(labels, SPLIT, [(r["value"], _count(other, p)) for r, (p, _) in zip(rows, spans)],
-                         stacked=True, ylabel="Interventions", width=charts.WIDE)
-    total, count, before = _count(items, cur), _count(vuln, cur), _count(vuln, prev)
-    listed = _listed(ctx)
+    mix = charts.columns(labels, WHEN, [(_count(inside, p), _count(out, p)) for p, _ in spans], stacked=True,
+                         ylabel="Vulnerabilities", width=charts.WIDE)
+    count_out, count_in = _count(out, cur), _count(inside, cur)
 
-    in_hours = [i for i in f.in_hours if i.vuln]
-    day_listed = _listed_in_hours(ctx)
-    day_count = _count(in_hours, cur)
-    day = {"count": day_count, "before": _count(in_hours, prev), "series": WHEN,
-           "items": day_listed[:MAX_ITEMS_SHOWN], "item_count": len(day_listed),
-           "groups": _groups(f, [in_hours, vuln], WHEN, cur),
-           "share": charts.donut([("Business hours", day_count, "c4"), ("Out of hours", count, "c6")], width=charts.SIDE),
-           "mix": charts.columns(labels, WHEN, [(_count(in_hours, p), _count(vuln, p)) for p, _ in spans], stacked=True,
-                                 ylabel="Vulnerabilities", width=charts.WIDE)}
-    return {"groups": groups, "roles": charts.stacked_hbars(roles, SPLIT, width=charts.FULL), "split_series": SPLIT,
-            "rows": rows, "mix": mix, "total": total, "count": count, "before": before, "day": day,
-            "share": charts.donut([("Vulnerability", count, "c6"), ("Other", total - count, "c0")], width=charts.SIDE),
+    def ranked(key) -> list:
+        now, before = rep.totals(everything, cur, key=key), rep.totals(everything, prev, key=key)
+        return sorted(((k, now.get(k, 0), before.get(k, 0)) for k in set(now) | set(before)),
+                      key=lambda r: (-r[1], -r[2], r[0].lower()))
+
+    teams = ranked(lambda i: f.team(i.uid))
+    people = ranked(lambda i: f.people[i.uid].full_name)
+    team_of = {u.full_name: f.team(u.id) for u in f.people.values()}
+    listed = _listed(ctx)
+    return {"rows": rows, "chart": _with_year_earlier(rows, "Vulnerabilities"), "year_series": _year_series(),
+            "mix": mix, "when": WHEN, "count": count_in + count_out, "before": _count(everything, prev),
+            "count_out": count_out, "count_in": count_in,
+            "share": charts.donut([("Business hours", count_in, "c4"), ("Out of hours", count_out, "c6")], width=charts.SIDE),
+            "teams": teams, "people": people,
+            "team_chart": _bars([(n, a, z, colours.get(n, "c0")) for n, a, z in teams], cur, charts.WIDE) if teams else None,
+            "person_chart": _bars([(n, a, z, colours.get(team_of.get(n, ""), "c0")) for n, a, z in people], cur,
+                                  charts.WIDE) if people else None,
+            "team_share": charts.donut([(n, a, colours.get(n, "c0")) for n, a, _z in teams], width=charts.SIDE),
             "items": listed[:MAX_ITEMS_SHOWN], "item_count": len(listed)}
 
 
-def _tickets(ctx: dict, items: list, source) -> list:
+def _tickets(ctx: dict, items: list, source, when: str) -> list:
     f, cur = ctx["facts"], ctx["cur"]
-    out = [{"date": i.date, "number": i.number, "person": f.people[i.uid].full_name, "team": f.team(i.uid),
-            "source": source(i), "title": i.title} for i in items if i.vuln and cur.has(i.date)]
-    return sorted(out, key=lambda r: (r["date"], r["number"], r["person"]), reverse=True)
+    return [{"date": i.date, "number": i.number, "person": f.people[i.uid].full_name, "team": f.team(i.uid),
+             "source": source(i), "title": i.title, "when": when} for i in items if i.vuln and cur.has(i.date)]
 
 
 def _listed(ctx: dict) -> list:
-    """The Vulnerability Management interventions of the selected period, for the table and the CSV."""
+    """The vulnerability-related changes and overtime of the selected period, for the table and the CSV."""
     f = ctx["facts"]
-    return _tickets(ctx, f.interventions, lambda i: "ServiceNow" if i.uid in f.sn_people else "Overtime")
-
-
-def _listed_in_hours(ctx: dict) -> list:
-    """The vulnerability changes of the selected period done in business hours."""
-    return _tickets(ctx, ctx["facts"].in_hours, lambda i: "ServiceNow")
+    rows = (_tickets(ctx, f.interventions, lambda i: "ServiceNow" if i.uid in f.sn_people else "Overtime", "Out of hours")
+            + _tickets(ctx, f.in_hours, lambda i: "ServiceNow", "Business hours"))
+    return sorted(rows, key=lambda r: (r["date"], r["number"], r["person"]), reverse=True)
 
 
 def _csv_safe(value: str) -> str:
@@ -242,10 +227,9 @@ def vulnerability_csv(team: str = "", status: str = "all", year: Optional[int] =
     buf = io.StringIO()
     out = csv.writer(buf)
     out.writerow(["Date", "Change number", "Person", "Team", "Source", "Title", "When"])
-    for when, rows in (("Out of hours", _listed(ctx)), ("Business hours", _listed_in_hours(ctx))):
-        for r in rows:
-            out.writerow([r["date"].isoformat()] + [_csv_safe(r[k]) for k in ("number", "person", "team", "source", "title")]
-                         + [when])
+    for r in _listed(ctx):
+        out.writerow([r["date"].isoformat()] + [_csv_safe(r[k]) for k in ("number", "person", "team", "source", "title")]
+                     + [r["when"]])
     name = f"vulnerability-{ctx['year']}-{ctx['part']}.csv"
     return Response("﻿" + buf.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})

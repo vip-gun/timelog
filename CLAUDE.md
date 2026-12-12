@@ -125,17 +125,17 @@ A weekend day that is also a holiday counts in HL121 only (never HL130).
     entry, halves split at midnight count once). Each card: share-per-team donut, per team and per person bars with the year
     earlier and growth/drop inside the chart. No on-call day or out-of-hours hour figures. Running periods are worded "2026 Year to Date" / "Quarter to Date" / "Month to Date".
   - **Trends**: *Interventions* (month: last 12, quarter: last 8, year: up to 5; sections *Interventions - Overtime* (against the
-    year earlier), *Interventions - Distribution per Role*, *Overtime - Hours Spent* (Officers)), *Weekends worked* (per month of the selected period against the year before, with a pie of the split over it coloured by
-    quarter; per team, per person; Sat/Sun pair with overtime, an out-of-hours change or an on-call intervention; on-call alone listed
-    separately), *Vulnerability Management* (split, per role, team and person, change numbers, and *Vulnerabilities Tackled
-    During Business Hours*; CSV with a "When" column and formula-injection escaping). Growth is red, drop green, always with arrow
+    year earlier), *Interventions - Distribution per Role*, *Overtime - Hours Spent* (Officers)), *Weekends worked* (at the top a calendar of the weekends of the period, one column per weekend with a Saturday and a Sunday square, stronger the more people worked that day, next to a ring "x / 52 weekends" (worked, not worked, still to come); then per month of the selected period against the year before; per team, per person; Sat/Sun pair with overtime, an out-of-hours change or an on-call intervention; on-call alone listed
+    separately), *Vulnerability Management* (only what mentions a
+    vulnerability, no comparison with other interventions: tiles, trend against the year earlier, business hours vs out of hours,
+    per team and person with a ring, change tickets with a "When" column; CSV with the same column and formula-injection escaping). Growth is red, drop green, always with arrow
     and sign; a running period is cut at today and compared with the same days a year earlier.
   - **Charts** (`reporting_charts.py`): drawn at real pixel size (only shrink), so text size is the same everywhere; numbers,
-    shares and changes are written in the chart; value axes follow the data (about 5 whole-number steps). Colours `c1`-`c8` +
+    shares and changes are written in the chart; value axes follow the data (about 5 whole-number steps). Colours `c1`-`c8` (`c1` is burgundy, also the weekend calendar ramp) +
     neutral `c0` in `style.css` (checked for colour-blind separation, light and dark); a team keeps its colour whatever the
     filter. Tables are folded under the charts.
-  - **In business hours** = a ServiceNow change with no time outside business hours (anyone); not an intervention, shown only for
-    Vulnerability Management, and left out when the person also logged overtime with that change number.
+  - **In business hours** = a ServiceNow change with no time outside business hours (anyone); not an intervention, counted only
+    in Vulnerability Management (as "in business hours"), and left out when the person also logged overtime with that change number.
   - **Intervention** = for Experts, managers (direct reports) and Management accounts one ServiceNow change per person with
     out-of-hours time; for everybody else one overtime session. Never both for one person.
   - **Vulnerability** = `vulnerabilit(y|ies)` or `CVE` (any case) in the title/description (SN short + long description, overtime
@@ -524,19 +524,21 @@ The JS (`static/app.js`) has no automated tests; static assets are excluded from
 
 ## 9. Current state
 
+- 2.2.2: Weekends Worked calendar and monthly chart, burgundy replaces teal, Vulnerability Management shows vulnerability-related
+  items only.
 - 2.2.1: Reporting side menu with four views and shared filters, Statistics full width, Weekends Worked per month with a pie.
 - 2.2.0 reworked the Reporting pages (new charts and names, On-call / Overtime columns, vulnerabilities tackled in business
   hours).
 - 2.1.1 fixed two imports found on real files: ServiceNow workbooks declaring a wrong sheet size (the reader calls
   `reset_dimensions()`), and hand-kept overtime workbooks (Import History: month/year from A2, blank Paid/TIL = Paid).
-- Version **2.2.1** (2.0.2 plus: maintenance mode; Statistics and Analysis replaced by Reporting + Admin › ServiceNow data). 169 pytest
+- Version **2.2.2** (2.0.2 plus: maintenance mode; Statistics and Analysis replaced by Reporting + Admin › ServiceNow data). 170 pytest
   tests pass on SQLite; the backup and restore tests were last run on PostgreSQL 16 on 1.18.5. README screenshots of Reporting are
   still to be taken.
-- Security checks on 2.2.1 (2026-12-11): Dependency-Track **0 findings**; Grype (project directory) **0 findings**; images (Grype):
+- Security checks on 2.2.2 (2026-12-11): Dependency-Track **0 findings**; Grype (project directory) **0 findings**; images (Grype):
   **no critical/high with an available fix** (app: 58 high without a Debian fix; postgres: 9 high without a fix; proxy: 3 medium).
   SonarQube: **0 open issues, quality gate passed**; `docker:S6471` on `proxy/Dockerfile` (nginx master runs as root, as with the
   stock image used before; workers run as `nginx`) was **accepted for now** on 2026-12-11: to revisit (§10).
-- Latest offline package: `dist/timelog-2.2.1-offline-rhel9-amd64.zip` (+ `.sha256`, **without** the Docker RPMs:
+- Latest offline package: `dist/timelog-2.2.2-offline-rhel9-amd64.zip` (+ `.sha256`, **without** the Docker RPMs:
   `INCLUDE_DOCKER_RPMS=0`). Upgrade in place with `install.sh --upgrade` (data and `.env` kept; new tables and columns are added at
   start). Older packages in `dist/` are obsolete.
 - The local Docker instance (dev stack, review only) holds `admin`, `tuser` and possibly the demo users; demo data for screenshots

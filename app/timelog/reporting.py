@@ -373,6 +373,30 @@ def trend(items: List[Item], spans: List[Tuple[Period, Period]], by_hours: bool,
     return rows
 
 
+def full_period(year: int, part: str) -> Period:
+    """The selected period in full, not cut at today."""
+    if part.startswith("q") and part in dict(PARTS):
+        return _span(year, 3 * int(part[1:]) - 2, 3, "")
+    if part.startswith("m") and part in dict(PARTS):
+        return _span(year, int(part[1:]), 1, "")
+    return _span(year, 1, 12, "")
+
+
+def weekend_map(items: List[Item], period: Period, today: dt.date) -> List[dict]:
+    """One entry per weekend (named by its Saturday) of the period: who worked on the Saturday and on the Sunday."""
+    people: Dict[dt.date, set] = defaultdict(set)
+    for i in items:
+        for d in i.weekend_days:
+            people[d].add(i.uid)
+    first = period.start + dt.timedelta(days=(5 - period.start.weekday()) % 7)
+    out, day = [], first
+    while day <= period.end:
+        out.append({"saturday": day, "sat": people.get(day, set()), "sun": people.get(day + dt.timedelta(days=1), set()),
+                    "future": day > today})
+        day += dt.timedelta(days=7)
+    return out
+
+
 def weekends(items: List[Item], period: Period, key=lambda uid: uid) -> Dict:
     """{key: number of (person, weekend) pairs}. A weekend is named by its Saturday."""
     seen: Dict = defaultdict(set)
