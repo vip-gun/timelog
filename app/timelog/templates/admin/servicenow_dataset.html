@@ -3,8 +3,8 @@
 {% block content %}
 {% include "admin/_nav.html" %}
 <div class="page-head">
-  <div><span class="eyebrow">ServiceNow dataset</span><h1>{{ ds.name }}</h1></div>
-  <a class="btn btn-ghost" href="/admin/servicenow">&larr; Back to ServiceNow data</a>
+  <div><span class="eyebrow">ServiceNow Dataset</span><h1>{{ ds.name }}</h1></div>
+  <a class="btn btn-ghost" href="/admin/servicenow">&larr; Back To ServiceNow Data</a>
 </div>
 
 <section class="card">
@@ -25,7 +25,7 @@
     <select id="f-person" name="person" data-autosubmit><option value="">Everyone</option>{% for p in people %}<option value="{{ p }}" {% if p == person %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
   </form>
   <div class="table-wrap"><table class="table">
-    <thead><tr><th scope="col">Row</th><th scope="col">Number</th><th scope="col">Person</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Short description</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <thead><tr><th scope="col">Row</th><th scope="col">Number</th><th scope="col">Person</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Short Description</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
     <tbody>
       {% for r in rows %}
       <tr>
@@ -55,24 +55,24 @@
 </section>
 
 <section class="card">
-  <h2>Add a change</h2>
+  <h2>Add A Change</h2>
   <form method="post" action="/admin/servicenow/datasets/{{ ds.id }}/rows" class="form-grid">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
-    <div><label for="a-number">Number (change request)</label><input id="a-number" name="number" maxlength="64"></div>
+    <div><label for="a-number">Number (Change Request)</label><input id="a-number" name="number" maxlength="64"></div>
     <div><label for="a-person">Person</label><input id="a-person" name="person" maxlength="128" required></div>
-    <div><label for="a-start">Start (YYYY-MM-DD hh:mm:ss)</label><input id="a-start" name="start" required></div>
-    <div><label for="a-end">End (YYYY-MM-DD hh:mm:ss)</label><input id="a-end" name="end" required></div>
-    <div class="span-2"><label for="a-desc">Short description</label><input id="a-desc" name="description" maxlength="200"></div>
+    <div><label for="a-start">Start (YYYY-MM-DD Hh:mm:ss)</label><input id="a-start" name="start" required></div>
+    <div><label for="a-end">End (YYYY-MM-DD Hh:mm:ss)</label><input id="a-end" name="end" required></div>
+    <div class="span-2"><label for="a-desc">Short Description</label><input id="a-desc" name="description" maxlength="200"></div>
     <div><button class="btn btn-primary">Add</button></div>
   </form>
 </section>
 
 <section class="card">
-  <h2>Delete this dataset</h2>
+  <h2>Delete This Dataset</h2>
   <form method="post" action="/admin/servicenow/datasets/{{ ds.id }}/delete" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
-    <label for="d-confirm">Type DELETE to confirm</label><input id="d-confirm" name="confirm" autocomplete="off" required>
-    <button class="btn btn-danger">Delete dataset</button>
+    <label for="d-confirm">Type DELETE To Confirm</label><input id="d-confirm" name="confirm" autocomplete="off" required>
+    <button class="btn btn-danger">Delete Dataset</button>
   </form>
 </section>
 {% endblock %}

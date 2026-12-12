@@ -23,8 +23,8 @@ TRENDED = ("interventions", "vulnerability")        # views with a choice of tre
 GRANULARITY = {"month": "Months", "quarter": "Quarters", "year": "Years"}
 MAX_ITEMS_SHOWN = 500
 NOW, EARLIER = "c1", "c0"
-EXPERTS, OFFICERS = ("c2", "Experts, managers (ServiceNow)"), ("c1", "Officers (overtime)")
-WHEN = [("c4", "Business hours"), ("c6", "Out of hours")]
+EXPERTS, OFFICERS = ("c2", "Experts, Managers (ServiceNow)"), ("c1", "Officers (Overtime)")
+WHEN = [("c4", "Business Hours"), ("c6", "Out Of Hours")]
 
 
 def _allowed(db: Session, me: User) -> None:
@@ -96,7 +96,7 @@ def trends(request: Request, tab: str = "interventions", gran: str = "month", te
 
 
 def _year_series() -> list:
-    return [(NOW, "Period"), (EARLIER, "Same period a year earlier")]
+    return [(NOW, "Period"), (EARLIER, "Same Period A Year Earlier")]
 
 
 def _with_year_earlier(rows, unit: str) -> dict:
@@ -119,7 +119,7 @@ def _interventions(ctx: dict, spans) -> dict:
     mix = charts.columns([r["label"] for r in rows], [EXPERTS, OFFICERS], per_period, stacked=True,
                          ylabel="Interventions", width=charts.WIDE)
     share = charts.donut([(name, sum(v[n] for v in per_period), css) for n, (css, name) in
-                          enumerate([("c2", "Experts, managers"), ("c1", "Officers")])], width=charts.SIDE)
+                          enumerate([("c2", "Experts, Managers"), ("c1", "Officers")])], width=charts.SIDE)
     return {"rows": rows, "hours": hours, "mix": mix, "share": share, "mix_series": [EXPERTS, OFFICERS],
             "year_series": _year_series(), "chart": _with_year_earlier(rows, "Interventions"),
             "hours_chart": _with_year_earlier(hours, "Hours")}
@@ -154,9 +154,9 @@ def _weekend_overview(ctx: dict, work: list) -> dict:
     worked = sum(1 for w in weekends if w["sat"] or w["sun"])
     coming = sum(1 for w in weekends if w["future"])
     total = len(weekends)
-    slices = [("Weekends worked", worked, "c1"), ("Not worked", total - worked - coming, "c0"), ("Still to come", coming, "c9")]
+    slices = [("Weekends Worked", worked, "c1"), ("Not Worked", total - worked - coming, "c0"), ("Still To Come", coming, "c9")]
     return {"heatmap": charts.heatmap(shown) if shown else None, "worked": worked, "weekend_total": total,
-            "weekend_pie": charts.donut(slices, width=charts.SIDE, centre=f"{worked} / {total}", sub="weekends")}
+            "weekend_pie": charts.donut(slices, width=charts.SIDE, centre=f"{worked} / {total}", sub="Weekends")}
 
 
 def _monthly_weekends(ctx: dict, work: list) -> dict:
@@ -192,7 +192,7 @@ def _vulnerability(ctx: dict, spans) -> dict:
     return {"rows": rows, "chart": _with_year_earlier(rows, "Vulnerabilities"), "year_series": _year_series(),
             "mix": mix, "when": WHEN, "count": count_in + count_out, "before": _count(everything, prev),
             "count_out": count_out, "count_in": count_in,
-            "share": charts.donut([("Business hours", count_in, "c4"), ("Out of hours", count_out, "c6")], width=charts.SIDE),
+            "share": charts.donut([("Business Hours", count_in, "c4"), ("Out Of Hours", count_out, "c6")], width=charts.SIDE),
             "teams": teams, "people": people,
             "team_chart": _bars([(n, a, z, colours.get(n, "c0")) for n, a, z in teams], cur, charts.WIDE) if teams else None,
             "person_chart": _bars([(n, a, z, colours.get(team_of.get(n, ""), "c0")) for n, a, z in people], cur,
@@ -210,8 +210,8 @@ def _tickets(ctx: dict, items: list, source, when: str) -> list:
 def _listed(ctx: dict) -> list:
     """The vulnerability-related changes and overtime of the selected period, for the table and the CSV."""
     f = ctx["facts"]
-    rows = (_tickets(ctx, f.interventions, lambda i: "ServiceNow" if i.uid in f.sn_people else "Overtime", "Out of hours")
-            + _tickets(ctx, f.in_hours, lambda i: "ServiceNow", "Business hours"))
+    rows = (_tickets(ctx, f.interventions, lambda i: "ServiceNow" if i.uid in f.sn_people else "Overtime", "Out Of Hours")
+            + _tickets(ctx, f.in_hours, lambda i: "ServiceNow", "Business Hours"))
     return sorted(rows, key=lambda r: (r["date"], r["number"], r["person"]), reverse=True)
 
 
@@ -226,7 +226,7 @@ def vulnerability_csv(team: str = "", status: str = "all", year: Optional[int] =
     ctx = _context(db, me, team, status, year, part)
     buf = io.StringIO()
     out = csv.writer(buf)
-    out.writerow(["Date", "Change number", "Person", "Team", "Source", "Title", "When"])
+    out.writerow(["Date", "Change Number", "Person", "Team", "Source", "Title", "When"])
     for r in _listed(ctx):
         out.writerow([r["date"].isoformat()] + [_csv_safe(r[k]) for k in ("number", "person", "team", "source", "title")]
                      + [r["when"]])

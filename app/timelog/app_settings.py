@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from . import calc
 from .config import Settings
 from .models import (
-    SETTING_DEFAULTS, SETTING_ONCALL_HANDOVER, SETTING_ONCALL_WEEK_START, SETTING_PAYROLL_CUTOFF, SETTING_SHOW_AMOUNTS, SETTING_SIGNATURE_REQUIRED, SETTING_TIL_ENABLED, AppSetting, PayrollCutoff, User,
+    FONTS, SETTING_DEFAULTS, SETTING_ONCALL_HANDOVER, SETTING_UI_FONT, SETTING_ONCALL_WEEK_START, SETTING_PAYROLL_CUTOFF, SETTING_SHOW_AMOUNTS, SETTING_SIGNATURE_REQUIRED, SETTING_TIL_ENABLED, AppSetting, PayrollCutoff, User,
 )
 
 LDAP_PREFIX = "ldap."
@@ -64,6 +64,11 @@ def set_setting(db: Session, key: str, value: str) -> None:
 
 def get_flag(db: Session, key: str) -> bool:
     return get_setting(db, key) == "1"
+
+
+def ui_font(db: Session) -> str:
+    value = get_setting(db, SETTING_UI_FONT)
+    return value if value in FONTS else "system"
 
 
 def features(db: Session) -> Dict[str, bool]:

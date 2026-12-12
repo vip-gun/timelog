@@ -68,11 +68,11 @@ def test_duplicate_servicenow_rows_never_add_up(db, users):
     _dataset(db, [row, row, ("", "bob", "Patch", "2026-03-07 10:00:00", "2026-03-07 12:00:00")])
     _dataset(db, [row])                                                    # the same export again
     b = _blocks(db, users["manager"])
-    assert b["sn"]["total"] == 1
+    assert b["ot"]["total"] == 1
     # rescheduled in a later export: still one intervention
     _dataset(db, [("chg1", "Bob Test", "Patch", "2026-03-14 10:00:00", "2026-03-14 11:00:00")])
     b = _blocks(db, users["manager"])
-    assert b["sn"]["total"] == 1
+    assert b["ot"]["total"] == 1
 
 
 def test_import_reports_duplicates(browser, db, users):
@@ -107,9 +107,9 @@ def test_vulnerabilities_tackled_in_business_hours(browser, db, users):
     assert [c.number for c in f.in_hours if c.vuln] == ["CHG7"]
     assert [i.number for i in f.interventions if i.vuln] == ["CHG9"]
     page = browser("manager").get("/reporting/trends?tab=vulnerability&year=2026&part=m3").text
-    assert "Business Hours And Out Of Hours" in page and "CHG7" in page and "CHG9" in page and "All Interventions" not in page and "Split Over Time" not in page
+    assert "Distribution Over Working Period" in page and "CHG7" in page and "CHG9" in page and "All Interventions" not in page and "Split Over Time" not in page
     csv = browser("manager").get("/reporting/vulnerability.csv?year=2026&part=m3").text
-    assert "CVE fix in the day,Business hours" in csv
+    assert "CVE fix in the day,Business Hours" in csv
 
 
 def test_weekend_calendar(db, users):
@@ -131,7 +131,7 @@ def test_axis_follows_the_data():
 def test_periods_and_growth():
     cur, prev = rep.periods(2026, "y", dt.date(2026, 3, 15))
     assert cur.end == dt.date(2026, 3, 15) and prev.end == dt.date(2025, 3, 15) and cur.in_progress
-    assert (cur.label, prev.label) == ("2026 Year to Date", "2025 Year to Date")
+    assert (cur.label, prev.label) == ("2026 Year To Date", "2025 Year To Date")
     assert [p.label for p, _ in rep.buckets("month", 2026, dt.date(2026, 3, 15), None)][-2:] == ["Feb 26", "Mar 26"]
     assert len(rep.buckets("quarter", 2026, dt.date(2026, 3, 15), None)) == 8
     assert rep.change(3, 2).direction == "up" and rep.change(1, 2).text == "-50%" and rep.change(1, 0).text == "new"
@@ -169,7 +169,7 @@ def test_pages_scope_and_csv(browser, db, users):
     assert mgr.get("/team", follow_redirects=False).headers["location"] == "/reporting/statistics"
     assert mgr.get("/analysis", follow_redirects=False).headers["location"] == "/reporting/trends"
     team = mgr.get("/approvals?year=2026&month=3").text
-    assert "Team sheets, March 2026" in team and "Carol Test" in team
+    assert "Team Sheets, March 2026" in team and "Carol Test" in team
 
 
 def test_workbook_declaring_a_wrong_size_is_read_in_full():
@@ -191,3 +191,24 @@ def test_workbook_declaring_a_wrong_size_is_read_in_full():
     parsed = parse_file(patched.getvalue(), "change_request.xlsx")
 
     assert [(i.number, i.person) for i in parsed.items] == [("CHG001", "Alice Example")]
+
+
+def test_reporting_headers_and_labels_start_with_a_capital(browser, db, users):
+    """House rule: the first letter of every word of a header, title or label is capitalised."""
+    _seed(db, users)
+    _dataset(db, [("CHG7", "Bob Test", "CVE fix in the day", "2026-03-04 10:00:00", "2026-03-04 11:00:00")])
+    mgr = browser("manager")
+    urls = ["/reporting/statistics"] + [f"/reporting/trends?tab={t}&gran={g}" for t in ("interventions", "weekends", "vulnerability")
+                                       for g in ("month", "year")]
+    pattern = re.compile(r"<(h1|h2|h3|th|label|summary|option|a class=\"active\"|span class=\"(?:label|tag)\")[^>]*>([^<]+)|"
+                         r"<text class=\"axis (?:name|total|small|title)[^>]*>([^<]+)|<li><span class=\"swatch[^>]*></span>([^<]+)")
+    bad = set()
+    for url in urls:
+        page = mgr.get(f"{url}{'&' if '?' in url else '?'}year=2026&part=m3").text
+        for m in pattern.finditer(page):
+            text = next(g for g in m.groups()[1:] if g)
+            for word in text.split():
+                word = word.lstrip("(\"'")
+                if word[:1].isalpha() and word[0].islower():
+                    bad.add(f"{word!r} in {text.strip()!r}")
+    assert not bad, sorted(bad)

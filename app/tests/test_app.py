@@ -153,7 +153,7 @@ def test_late_claim_creates_supplementary_sheet(browser, db, users):
     rows = [row for row in load_workbook(io.BytesIO(r.content))["Overtime Payroll"].iter_rows(min_row=2, values_only=True)
             if row[2] == "Alice"]
     assert any(row[3] == "2026-08" and "Late claim" in row[4] and row[9] == 1.0 for row in rows)
-    assert mgr.get(f"/overtime/2026/8?user_id={users['alice'].id}").text.count("Supplementary sheet #2") == 1
+    assert mgr.get(f"/overtime/2026/8?user_id={users['alice'].id}").text.count("Supplementary Sheet #2") == 1
 
 
 def test_export_contains_only_approved_scope(browser, db, users):

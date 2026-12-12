@@ -119,7 +119,7 @@ def test_overtime_delete_and_redirects(browser, db, users):
 def test_dashboard_with_data(browser, db, users):
     alice, _ = _submit_oncall(browser, db, users)
     page = alice.get("/").text
-    assert "On-call days this month" in page
+    assert "On-call Days This Month" in page
     assert browser().get("/healthz").status_code == 200
 
 

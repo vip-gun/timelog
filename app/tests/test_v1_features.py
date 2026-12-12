@@ -32,7 +32,7 @@ def _sheets(db, user, kind):
 
 
 def test_version_and_tab_title(browser, users):
-    assert __version__ == "2.2.2"
+    assert __version__ == "2.2.3"
     assert "<title>Timelog - Dashboard</title>" in browser("alice").get("/").text
     assert "<title>Timelog - Sign In</title>" in browser().get("/login").text
 
@@ -104,7 +104,7 @@ def test_signature_required_on_submission(browser, db, users):
 
     # manager sees the signature and the integrity check; colleague cannot load the image
     page = mgr.get(f"/oncall/2026/8?user_id={users['alice'].id}").text
-    assert f"/signatures/{sig_id}.png" in page and "content unchanged since signature" in page
+    assert f"/signatures/{sig_id}.png" in page and "Content Unchanged Since Signature" in page
     assert mgr.get(f"/signatures/{sig_id}.png").headers["content-type"] == "image/png"
     assert browser("carol").get(f"/signatures/{sig_id}.png").status_code == 404
 
@@ -113,7 +113,7 @@ def test_signature_required_on_submission(browser, db, users):
     day.amount = 999
     db.commit()
     assert not verify(_sheets(db, users["alice"], "oncall")[0])
-    assert "content changed after signature" in mgr.get(f"/oncall/2026/8?user_id={users['alice'].id}").text
+    assert "Content Changed After Signature" in mgr.get(f"/oncall/2026/8?user_id={users['alice'].id}").text
 
 
 def test_signature_on_overtime_and_resubmission(browser, db, users):
@@ -176,7 +176,7 @@ def test_user_can_force_the_theme(browser, db, users):
     assert "data-theme" not in b.get("/").text                      # default: follows the OS
     assert 'name="theme" value="dark"' in b.get("/").text           # next step of the cycle
     assert b.post("/preferences/theme", {"theme": "dark", "back": "/oncall"}).headers["location"] == "/oncall"
-    assert '<html lang="en" data-theme="dark">' in b.get("/").text
+    assert '<html lang="en" data-font="system" data-theme="dark">' in b.get("/").text
     assert browser("bob").get("/").text.count("data-theme") == 0     # per user
     b.post("/preferences/theme", {"theme": "nonsense", "back": "//evil.test"})   # invalid value = auto, no open redirect
     db.expire_all()

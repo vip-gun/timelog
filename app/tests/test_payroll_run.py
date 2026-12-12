@@ -124,7 +124,7 @@ def test_download_record_close_and_late_payment(browser, db, users):
     assert run.note == "mail to finance 5/11" and run.sent_by.username == "proc"
     sheet = db.get(Sheet, alice_sheets[0].id)
     assert sheet.sent_at is not None
-    assert "Sent to Finance" in browser("alice").get(f"/oncall/{TODAY.year}/{TODAY.month}").text
+    assert "Sent To Finance" in browser("alice").get(f"/oncall/{TODAY.year}/{TODAY.month}").text
     sent_notice = db.query(Notification).filter_by(user_id=users["alice"].id).all()
     assert any("sent to Finance" in n.message for n in sent_notice)
     assert db.query(Sheet).filter(Sheet.id == sheet.id).one().status == "approved"
@@ -154,7 +154,7 @@ def test_download_record_close_and_late_payment(browser, db, users):
 
     # next period: the expected month plus what was validated late, as per date, one tab per earlier work month
     page = proc.get(f"/payroll?year={NEXT[0]}&month={NEXT[1]}").text
-    assert "Dave" in page and "late" in page and "Late (earlier months)" in page
+    assert "Dave" in page and "late" in page and "Late (Earlier Months)" in page
     for kind in ("oncall", "overtime"):
         wb = load_workbook(io.BytesIO(proc.get(f"/payroll/export/{kind}?year={NEXT[0]}&month={NEXT[1]}").content))
         assert any(name.endswith("(late)") for name in wb.sheetnames), wb.sheetnames
@@ -218,7 +218,7 @@ def test_admin_menu_order(browser, users):
     html = browser("admin").get("/admin/settings").text
     menu = html.split('<nav class="subnav">')[1].split("</nav>")[0]
     labels = [t.strip().replace("&amp;", "&") for t in __import__("re").findall(r"<a[^>]*>([^<]+)</a>", menu)]
-    assert labels == ["Documentation", "Settings", "Users", "Teams", "Submissions", "Grades & on-call rates", "Import History", "ServiceNow data", "Legal holidays", "TIL factors", "Backup", "Audit log"]
+    assert labels == ["Documentation", "Settings", "Users", "Teams", "Submissions", "Grades & On-call Rates", "Import History", "ServiceNow Data", "Legal Holidays", "TIL Factors", "Backup", "Audit Log"]
 
 
 def test_skip_level_approval(browser, db, users):
@@ -259,7 +259,7 @@ def test_cutoff_calendar_editable_by_procurement_and_admin(browser, db, users):
     proc, admin, mgr = browser("proc"), browser("admin"), browser("manager")
     assert mgr.get("/payroll/cutoffs").status_code == 404 and mgr.post("/payroll/cutoffs", {"year": "2026"}).status_code == 404
     page = proc.get("/payroll/cutoffs?year=2026")
-    assert page.status_code == 200 and 'name="d_9"' in page.text and "Applies to work of" in page.text
+    assert page.status_code == 200 and 'name="d_9"' in page.text and "Applies To Work Of" in page.text
     r = proc.post("/payroll/cutoffs", {"year": "2026", "d_9": "2026-09-22", "d_10": "2026-10-02"})   # September row = August work
     assert r.status_code == 303
     db.expire_all()
@@ -276,4 +276,4 @@ def test_cutoff_calendar_editable_by_procurement_and_admin(browser, db, users):
     assert db.query(PayrollCutoff).count() == 2
     # the admin settings page points to the calendar and lists the upcoming dates
     assert "/payroll/cutoffs" in admin.get("/admin/settings").text
-    assert "Must be approved by" in browser("alice").get("/guide").text
+    assert "Must Be Approved By" in browser("alice").get("/guide").text

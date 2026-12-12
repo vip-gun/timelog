@@ -3,22 +3,22 @@
 {% block content %}
 {% set step = settings.overtime_step_minutes %}
 {% set night = '%02d:%02d' % (settings.night_start // 60, settings.night_start % 60) ~ '–' ~ '%02d:%02d' % (settings.night_end // 60, settings.night_end % 60) %}
-<div class="page-head"><div><span class="eyebrow">Help</span><h1>User guide</h1></div></div>
+<div class="page-head"><div><span class="eyebrow">Help</span><h1>User Guide</h1></div></div>
 
 <div class="docs-layout">
 <nav class="subnav docs-toc" aria-label="Sections">
-  <a href="#quick">The short version</a>
-  {% if oncall_enabled %}<a href="#oncall">Declaring on-call</a>{% endif %}
-  {% if not user.is_management %}<a href="#overtime">Declaring overtime</a>
+  <a href="#quick">The Short Version</a>
+  {% if oncall_enabled %}<a href="#oncall">Declaring On-call</a>{% endif %}
+  {% if not user.is_management %}<a href="#overtime">Declaring Overtime</a>
   <a href="#submit">Submitting</a>{% endif %}
-  {% if is_manager or user.is_admin %}<a href="#manager">For managers</a><a href="#reporting">Reporting</a>{% endif %}
+  {% if is_manager or user.is_admin %}<a href="#manager">For Managers</a><a href="#reporting">Reporting</a>{% endif %}
   <a href="#late">Deadlines</a>
   <a href="#faq">Problems</a>
 </nav>
 <div class="docs-body">
 
 <section class="card docs" id="quick">
-  <h2>The short version</h2>
+  <h2>The Short Version</h2>
   {% if user.is_management %}
   <p>Your role is <strong>Management</strong>: you only <strong>approve</strong>. You do not declare on-call or overtime.</p>
   <ol>
@@ -46,7 +46,7 @@
 
 {% if oncall_enabled %}
 <section class="card docs" id="oncall">
-  <h2>Declaring on-call</h2>
+  <h2>Declaring On-call</h2>
   <p>Open <a href="/oncall">On-call</a>. Days are grouped by rotation week; a week runs from <strong>{{ week_start_name }} at {{ week_handover }}</strong> to the following {{ week_end_name }}. Days are booked whole.</p>
   <img class="guide-shot" src="/static/guide/oncall.png?v={{ build.asset_tag }}" width="1950" height="1175" alt="The on-call page: one month grouped by rotation week, the week switch on the left, the booked week highlighted, and the stipend total above" loading="lazy">
   <ul>
@@ -60,7 +60,7 @@
   <h3>Interventions</h3>
   <p>If you were called out, tick <strong>Intervention</strong> on that day and add the incident number and a comment. The day is paid at double rate, whatever the duration.</p>
   {% else %}
-  <h3>If you were called</h3>
+  <h3>If You Were Called</h3>
   <p>Declare the work as <strong>overtime</strong> (with the incident number), not on the on-call sheet. Entries on a booked on-call day are recognised automatically as on-call interventions, so weekend and holiday work needs no pre-approval.</p>
   {% endif %}
 </section>
@@ -69,17 +69,17 @@
 {% if user.is_management %}
 {% elif not user.is_expert %}
 <section class="card docs" id="overtime">
-  <h2>Declaring overtime</h2>
+  <h2>Declaring Overtime</h2>
   <p>Open <a href="/overtime">Overtime</a> and use the <strong>Log overtime</strong> grid: <strong>one row per day</strong>. Fill in the days you worked, leave the others empty, then <strong>Save overtime</strong>. Worked twice in a day? Use <strong>+</strong> on that day to add a row.</p>
   <img class="guide-shot" src="/static/guide/overtime.png?v={{ build.asset_tag }}" width="1950" height="1038" alt="The overtime page: one row per day with From, To, compensation, ServiceNow number and description" loading="lazy">
   <table class="table">
-    <thead><tr><th scope="col">Field</th><th scope="col">What to enter</th></tr></thead>
+    <thead><tr><th scope="col">Field</th><th scope="col">What To Enter</th></tr></thead>
     <tbody>
       <tr><th scope="row">Date</th><td>One row per day of the month, up to today. Use the month arrows for earlier months (up to {{ settings.overtime_lookback_months }} months back).</td></tr>
       <tr><th scope="row">From / To</th><td>{{ step }}-minute steps. Pick or type: <code>08:45</code>, <code>8.45</code>, <code>8h45</code>, <code>0845</code>, <code>8</code>. <code>24:00</code> = midnight.</td></tr>
       {% if features.til %}<tr><th scope="row">Compensation</th><td><strong>Paid</strong> (default) or <strong>Time in lieu</strong> (time off, no payment).</td></tr>{% endif %}
       <tr><th scope="row">ServiceNow #</th><td>Ticket number, if any.</td></tr>
-      <tr><th scope="row">Description of Intervention</th><td>What you did. Required.</td></tr>
+      <tr><th scope="row">Description Of Intervention</th><td>What you did. Required.</td></tr>
     </tbody>
   </table>
   <ul>
@@ -89,7 +89,7 @@
     {% if features.til %}<li>Time in lieu is credited with a factor by day type and day/night, shown under your entries.</li>{% endif %}
     <li>Wrong entry? Change the row (or clear it with ✕) and save again, while the sheet is a draft or rejected.</li>
   </ul>
-  <h3>Forgot a day in a past month?</h3>
+  <h3>Forgot A Day In A Past Month?</h3>
   <p>Enter it with its real date; it goes to that month's sheet.</p>
   <ul>
     <li><em>Draft</em> or <em>rejected</em>: the entry is added.</li>
@@ -99,7 +99,7 @@
 </section>
 {% else %}
 <section class="card docs" id="overtime">
-  <h2>Declaring overtime</h2>
+  <h2>Declaring Overtime</h2>
   <p>Experts do not declare overtime: interventions are recorded on the on-call sheet.</p>
 </section>
 {% endif %}
@@ -117,7 +117,7 @@
   <img class="guide-shot" src="/static/guide/submit.png?v={{ build.asset_tag }}" width="1950" height="875" alt="Under the entries: the totals per day type, then the submit panel with a comment box" loading="lazy">
   <p class="help">All or nothing: if one sheet has a problem, nothing is sent and the page says what to fix. Until it is decided, <strong>Withdraw submission</strong> brings it back to draft.</p>
   <table class="table">
-    <thead><tr><th scope="col">Status</th><th scope="col">Meaning</th><th scope="col">What you do</th></tr></thead>
+    <thead><tr><th scope="col">Status</th><th scope="col">Meaning</th><th scope="col">What You Do</th></tr></thead>
     <tbody>
       <tr><th scope="row">Draft</th><td>Not sent.</td><td>Edit and submit.</td></tr>
       <tr><th scope="row">Submitted</th><td>Waiting for your manager.</td><td>Nothing (or withdraw).</td></tr>
@@ -132,7 +132,7 @@
 
 {% if is_manager or user.is_admin %}
 <section class="card docs" id="manager">
-  <h2>For managers</h2>
+  <h2>For Managers</h2>
   <p>You review everyone below you, including their reports (skip-level, e.g. when their manager is away). Nobody approves their own sheet.</p>
   <ol>
     <li>Open <a href="/approvals">Approvals</a> (oldest first), check the sheet, then <strong>Approve</strong>, or <strong>Reject</strong> with a comment.</li>
@@ -166,7 +166,7 @@
   <h2>Deadlines</h2>
   <p>A sheet <strong>approved</strong> by the cut-off date of its month is paid with that month. Later approvals are <strong>late claims</strong>, paid with the next payroll (you are notified; nothing is lost). Submit early so your manager has time.</p>
   <table class="table">
-    <thead><tr><th scope="col">Work month</th><th scope="col">Must be approved by</th></tr></thead>
+    <thead><tr><th scope="col">Work Month</th><th scope="col">Must Be Approved By</th></tr></thead>
     <tbody>{% for y, m, d, custom in cutoffs %}<tr><th scope="row">{{ month_label(y, m) }}</th><td>{{ d|date }}</td></tr>{% endfor %}</tbody>
   </table>
 </section>
@@ -176,22 +176,22 @@
   <p><strong>"Maintenance in progress" banner:</strong> Timelog is read-only for a while. You can view your sheets; save and submit once the banner is gone. Check the payroll deadline if it is close.</p>
   <dl class="faq">
     {% if not oncall_enabled %}
-    <dt>No On-call menu.</dt>
+    <dt>No On-call Menu.</dt>
     <dd>Your team (<strong>{{ user.team }}</strong>) does overtime only. Ask an administrator if that is wrong.</dd>
     {% endif %}
-    <dt>No Overtime menu.</dt>
+    <dt>No Overtime Menu.</dt>
     <dd>Experts and Management accounts do not declare overtime. Otherwise ask an administrator to check your profile.</dd>
-    <dt>"Withdraw it first."</dt>
+    <dt>"Withdraw It First."</dt>
     <dd>That month's sheet is submitted. Withdraw it, add your entry, submit again.</dd>
-    <dt>My time is refused.</dt>
+    <dt>My Time Is Refused.</dt>
     <dd>Use {{ step }}-minute steps, end different from start, no overlap with your other entries, no future date, at most {{ settings.overtime_lookback_months }} months back.</dd>
-    <dt>Days of the other month are missing after a week switch.</dt>
+    <dt>Days Of The Other Month Are Missing After A Week Switch.</dt>
     <dd>That sheet was already submitted or approved. Withdraw it or ask your manager.</dd>
-    <dt>An approved sheet has a mistake.</dt>
+    <dt>An Approved Sheet Has A Mistake.</dt>
     <dd>Tell your manager: an administrator can reopen it unless it was sent to Finance. After that, an overtime correction goes on a supplementary sheet.</dd>
-    <dt>No amounts shown.</dt>
+    <dt>No Amounts Shown.</dt>
     <dd>Your organisation may hide them from employees. Hours are always shown.</dd>
-    <dt>My manager is away.</dt>
+    <dt>My Manager Is Away.</dt>
     <dd>Any manager above them, or an administrator, can approve.</dd>
   </dl>
 </section>

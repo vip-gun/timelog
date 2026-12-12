@@ -16,19 +16,22 @@
   {{ legend(year_series) }}
   {{ columns_svg(month_chart, "Weekends worked per month") }}
 </section>
-{% for g in groups %}
-  <section class="card">
-    <h2>{{ g.title }}</h2>
-    {% if g.rows %}
-    {% if g.who == "Person" %}{{ legend(team_series) }}{% endif %}
-    {{ hbars_svg(g.chart, "Weekends worked " ~ g.title|lower) }}
-    <details class="details-toggle"><summary>Table</summary>
-      <div class="table-wrap"><table class="table">
-        <thead><tr><th scope="col">{{ g.who }}</th><th scope="col" class="r">Worked</th><th scope="col" class="r">A Year Earlier</th><th scope="col" class="r">Change</th><th scope="col" class="r">On Call</th>{% for y in history %}<th scope="col" class="r">{{ y }}</th>{% endfor %}</tr></thead>
-        <tbody>{% for r in g.rows %}<tr><th scope="row">{{ r.name }}</th><td class="r"><strong>{{ r.now }}</strong></td><td class="r">{{ r.before }}</td><td class="r">{{ delta(change(r.now, r.before)) }}</td><td class="r">{{ r.on_call }}</td>{% for v in r.years %}<td class="r">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
-      </table></div>
-    </details>
-    {% else %}{{ empty_state("No weekend work recorded.") }}{% endif %}
-  </section>
-{% endfor %}
+<section class="card">
+  <h2>Weekend Interventions - Per Team And Per Person</h2>
+  {% if groups[1].rows %}
+  {% for g in groups %}
+  <h3>{{ g.title }}</h3>
+  {% if g.who == "Person" %}{{ legend(team_series) }}{% endif %}
+  {{ hbars_svg(g.chart, "Weekends worked " ~ g.title|lower) }}
+  {% endfor %}
+  <details class="details-toggle"><summary>Table</summary>
+    {% for g in groups %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">{{ g.who }}</th><th scope="col" class="r">Worked</th><th scope="col" class="r">A Year Earlier</th><th scope="col" class="r">Change</th><th scope="col" class="r">On Call</th>{% for y in history %}<th scope="col" class="r">{{ y }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for r in g.rows %}<tr><th scope="row">{{ r.name }}</th><td class="r"><strong>{{ r.now }}</strong></td><td class="r">{{ r.before }}</td><td class="r">{{ delta(change(r.now, r.before)) }}</td><td class="r">{{ r.on_call }}</td>{% for v in r.years %}<td class="r">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    {% endfor %}
+  </details>
+  {% else %}{{ empty_state("No weekend work recorded.") }}{% endif %}
+</section>
 {% endblock %}

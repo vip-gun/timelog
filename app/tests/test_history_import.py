@@ -55,7 +55,7 @@ def test_round_trip_of_the_finance_exports(browser, db, users):
     b = browser("admin")
     files = {"oncall_file": ("oc.xlsx", oc_file), "overtime_file": ("ot.xlsx", ot_file)}
     dry = b.post("/admin/import", data={"dry_run": "1"}, files=files)
-    assert dry.status_code == 200 and "nothing was saved" in dry.text and db.query(Sheet).count() == 0
+    assert dry.status_code == 200 and "Nothing Was Saved" in dry.text and db.query(Sheet).count() == 0
 
     done = b.post("/admin/import", data={}, files=files)
     assert done.status_code == 200 and "Imported" in done.text

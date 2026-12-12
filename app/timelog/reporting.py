@@ -33,7 +33,7 @@ from .models import (
 )
 
 STATUS_SETS = {"all": (SUBMITTED, APPROVED), "approved": (APPROVED,)}
-NO_TEAM = "No team"
+NO_TEAM = "No Team"
 VULNERABILITY = re.compile(r"vulnerabilit(?:y|ies)|\bcves?(?![a-z])", re.IGNORECASE)
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -220,7 +220,7 @@ class Period:
     end: dt.date            # inclusive
     label: str
     in_progress: bool = False
-    base: str = ""          # label without "... to Date"
+    base: str = ""          # label without "... To Date"
 
     def has(self, d: dt.date) -> bool:
         return self.start <= d <= self.end
@@ -240,7 +240,7 @@ def _span(year: int, first_month: int, months: int, label: str) -> Period:
     return Period(start, end, label)
 
 
-PARTS = ([("y", "Whole year")] + [(f"q{q}", f"Q{q}") for q in range(1, 5)]
+PARTS = ([("y", "Whole Year")] + [(f"q{q}", f"Q{q}") for q in range(1, 5)]
          + [(f"m{m}", MONTHS[m - 1]) for m in range(1, 13)])
 
 
@@ -257,7 +257,7 @@ def periods(year: int, part: str, today: dt.date) -> Tuple[Period, Period]:
     else:
         cur, prev = _span(year, 1, 12, str(year)), _span(year - 1, 1, 12, str(year - 1))
     if cur.start <= today < cur.end:
-        span = {"q": "Quarter", "m": "Month"}.get(part[:1], "Year") + " to Date"
+        span = {"q": "Quarter", "m": "Month"}.get(part[:1], "Year") + " To Date"
         cur = Period(cur.start, today, f"{cur.label} {span}", True, cur.label)
         prev = Period(prev.start, _year_earlier(today), f"{prev.label} {span}", False, prev.label)
     return cur, prev
@@ -317,10 +317,8 @@ def change(current: float, previous: float) -> Change:
 
 METRICS = (   # code, title, unit, column of the page, source, counted in hours
     ("oncall", "On-call - Total Count", "", "oncall", lambda f: f.oncall_sessions, False),
-    ("ot", "Overtime - Total Interventions", "", "overtime", lambda f: f.overtime, False),
+    ("ot", "Overtime - Total Interventions", "", "overtime", lambda f: f.interventions, False),
     ("ot_hours", "Overtime - Total Hours Spent", "h", "overtime", lambda f: f.overtime, True),
-    ("sn", "Overtime - Intervention Count for Experts", "", "overtime",
-     lambda f: [c for c in f.changes if c.uid in f.sn_people], False),
 )
 
 

@@ -1,5 +1,5 @@
 <section class="card docs" id="adm-overview">
-  <h2>How it works</h2>
+  <h2>How It Works</h2>
   <ol>
     <li>Employees fill a monthly <em>draft</em>: on-call days and (normal employees) overtime entries.</li>
     <li>One <strong>Submit</strong> sends all drafts of the month to the line manager (with a comment and, if enabled, a signature).</li>
@@ -9,13 +9,13 @@
 </section>
 
 <section class="card docs" id="adm-roles">
-  <h2>Roles &amp; users</h2>
+  <h2>Roles &amp; Users</h2>
   <table class="table">
-    <thead><tr><th scope="col">Role</th><th scope="col">Can do</th></tr></thead>
+    <thead><tr><th scope="col">Role</th><th scope="col">Can Do</th></tr></thead>
     <tbody>
       <tr><th scope="row">Employee</th><td>Declares on-call and overtime, submits, withdraws; sees only their own data.</td></tr>
       <tr><th scope="row">Expert</th><td>On-call only; an intervention doubles the day's rate. Overtime is refused server-side.</td></tr>
-      <tr><th scope="row">Line manager</th><td>Anyone with direct reports. Approves/rejects everyone below them (skip-level included) and has <em>Reporting</em>. No payroll downloads.</td></tr>
+      <tr><th scope="row">Line Manager</th><td>Anyone with direct reports. Approves/rejects everyone below them (skip-level included) and has <em>Reporting</em>. No payroll downloads.</td></tr>
       <tr><th scope="row">Management</th><td>Approval only: no on-call or overtime of their own (pages, submission and sheets refused server-side). Approves the people below them, so make them the line manager of those people; has Reporting. Set in Users; not part of exports.</td></tr>
       <tr><th scope="row">IT Procurement</th><td>Downloads the whole-organisation payroll reports and records them as sent to Finance. Cannot open individual sheets. Set in Users or by <code>LDAP_GROUP_PROCUREMENT</code>.</td></tr>
       <tr><th scope="row">Administrator</th><td>Manages users, teams, grades, holidays, settings; reads the audit log; approves any sheet; reopens an approved sheet (audited).</td></tr>
@@ -54,27 +54,27 @@
 </section>
 
 <section class="card docs" id="adm-rates">
-  <h2>Rates &amp; calculation</h2>
+  <h2>Rates &amp; Calculation</h2>
 
-  <h3>Day types</h3>
+  <h3>Day Types</h3>
   <p>One type per day: <strong>Legal holiday</strong> (<a href="/admin/holidays">holiday table</a>) wins over <strong>Saturday</strong> / <strong>Sunday</strong>, which win over <strong>Weekday</strong>.</p>
 
-  <h3>On-call daily rates ({{ settings.currency }} per on-call day, per grade)</h3>
+  <h3>On-call Daily Rates ({{ settings.currency }} Per On-call Day, Per Grade)</h3>
   <table class="table">
-    <thead><tr><th scope="col">Grade</th><th scope="col" class="r">Weekday</th><th scope="col" class="r">Saturday</th><th scope="col" class="r">Sunday</th><th scope="col" class="r">Legal holiday</th></tr></thead>
+    <thead><tr><th scope="col">Grade</th><th scope="col" class="r">Weekday</th><th scope="col" class="r">Saturday</th><th scope="col" class="r">Sunday</th><th scope="col" class="r">Legal Holiday</th></tr></thead>
     <tbody>
     {% for g in grades %}<tr><th scope="row">{{ g.code }}{% if g.name %} <span class="muted small">{{ g.name }}</span>{% endif %}</th><td class="r">{{ g.rate_weekday|money }}</td><td class="r">{{ g.rate_saturday|money }}</td><td class="r">{{ g.rate_sunday|money }}</td><td class="r">{{ g.rate_holiday|money }}</td></tr>{% endfor %}
     </tbody>
   </table>
   <p class="help">Amount of a day = rate of the employee's grade for that day type; an <strong>Expert</strong> intervention doubles it. Edit under <a href="/admin/grades">Grades &amp; on-call rates</a>; frozen at submission.</p>
 
-  <h3>Overtime: hours, day and night</h3>
+  <h3>Overtime: Hours, Day And Night</h3>
   <p>Each entry is split into <strong>day</strong> and <strong>night</strong> hours (night = {{ '%02d:%02d' % (settings.night_start // 60, settings.night_start % 60) }}–{{ '%02d:%02d' % (settings.night_end // 60, settings.night_end % 60) }}) and summed per day type.</p>
 
-  <h3>Payroll codes (paid overtime)</h3>
+  <h3>Payroll Codes (Paid Overtime)</h3>
   <p>Premiums are additive; Finance applies the hourly rate to each code's hours.</p>
   <table class="table">
-    <thead><tr><th scope="col">Code</th><th scope="col">Meaning</th><th scope="col">Hours counted</th></tr></thead>
+    <thead><tr><th scope="col">Code</th><th scope="col">Meaning</th><th scope="col">Hours Counted</th></tr></thead>
     <tbody>
       <tr><th scope="row">HL100</th><td>Normal, base 100%</td><td>All paid overtime hours</td></tr>
       <tr><th scope="row">HL101</th><td>Normal, 50% premium</td><td>All paid overtime hours</td></tr>
@@ -84,12 +84,12 @@
     </tbody>
   </table>
 
-  <h3>Overtime multipliers</h3>
+  <h3>Overtime Multipliers</h3>
   <p>The same factors credit <strong>time in lieu</strong> (hours &times; factor){% if not til_on %}; TIL is currently off in <a href="/admin/settings">Settings</a>{% endif %}.</p>
   <table class="table">
-    <thead><tr><th scope="col">Day type</th><th scope="col" class="r">Day</th><th scope="col" class="r">Night</th><th scope="col">Made of</th></tr></thead>
+    <thead><tr><th scope="col">Day Type</th><th scope="col" class="r">Day</th><th scope="col" class="r">Night</th><th scope="col">Made Of</th></tr></thead>
     <tbody>
-    {% for code, label, parts in [("W", "Weekday", "100% + 50% (night: + 30%)"), ("SAT", "Saturday", "100% + 50% (night: + 30%)"), ("SUN", "Sunday", "100% + 50% + 70% (night: + 30%)"), ("H", "Legal holiday", "100% + 50% + 200% (night: + 30%)")] %}
+    {% for code, label, parts in [("W", "Weekday", "100% + 50% (night: + 30%)"), ("SAT", "Saturday", "100% + 50% (night: + 30%)"), ("SUN", "Sunday", "100% + 50% + 70% (night: + 30%)"), ("H", "Legal Holiday", "100% + 50% + 200% (night: + 30%)")] %}
     <tr><th scope="row">{{ label }}</th><td class="r">&times;{{ "%g"|format(rules[code].til_factor) if rules.get(code) else "-" }}</td><td class="r">&times;{{ "%g"|format(rules[code].til_factor_night) if rules.get(code) else "-" }}</td><td class="muted">{{ parts }}</td></tr>
     {% endfor %}
     </tbody>
@@ -106,6 +106,7 @@ approved ──reopen (admin, audited)──▶ draft</code></pre>
   <ul>
     <li>One submission per month covers all drafts; if one sheet is refused, none is sent.</li>
     <li>Approver: the direct manager, any manager above (skip-level) or an admin; never the employee. Every transition is in the <a href="/admin/audit">audit log</a>.</li>
+    <li><strong>Font</strong> (Settings): the system font by default; Inter, Source Sans 3 or Open Sans are bundled with the app (no internet needed) and apply to every page. Open the card on a Windows computer to preview them there.</li>
     <li><strong>Signature</strong> (Settings): drawn or uploaded, stored with a SHA-256 of the sheet content; managers see whether the content changed since. A simple electronic signature, not a qualified one.</li>
   </ul>
 </section>
@@ -125,7 +126,7 @@ approved ──reopen (admin, audited)──▶ draft</code></pre>
   <h2>SSL / HTTPS</h2>
   <p>The <code>proxy</code> container (nginx) terminates TLS (TLS 1.2/1.3, HSTS, HTTP redirects to HTTPS); the app is not published. The certificate is configured with <strong>files on the server</strong>, not from this interface.</p>
   <table class="table">
-    <thead><tr><th scope="col">File (in <code>certs/</code>)</th><th scope="col">Content</th></tr></thead>
+    <thead><tr><th scope="col">File (In <code>certs/</code>)</th><th scope="col">Content</th></tr></thead>
     <tbody>
       <tr><th scope="row"><code>server.crt</code></th><td>Server certificate <strong>then</strong> the intermediate chain, PEM.</td></tr>
       <tr><th scope="row"><code>server.key</code></th><td>Private key, PEM, <strong>unencrypted</strong>, <code>chmod 600</code>.</td></tr>
@@ -133,7 +134,7 @@ approved ──reopen (admin, audited)──▶ draft</code></pre>
     </tbody>
   </table>
 
-  <h3>You received a PFX (.pfx / .p12)</h3>
+  <h3>You Received A PFX (.pfx / .p12)</h3>
   <p>Offline package: <code>./convert-pfx.sh server.pfx</code> (Linux) or <code>.\convert-pfx.ps1 server.pfx</code> (Windows) writes both files; no openssl needed. With OpenSSL:</p>
 <pre><code>openssl pkcs12 -in server.pfx -nocerts -nodes -out certs/server.key
 openssl pkcs12 -in server.pfx -clcerts -nokeys -out server-leaf.pem
@@ -142,13 +143,13 @@ cat server-leaf.pem chain.pem &gt; certs/server.crt
 chmod 600 certs/server.key</code></pre>
   <p class="help">OpenSSL 3 error <code>unsupported</code>: add <code>-legacy</code>. Delete the PFX and temporary files afterwards.</p>
 
-  <h3>You generate the key yourself (recommended)</h3>
+  <h3>You Generate The Key Yourself (Recommended)</h3>
 <pre><code>scripts/make-csr.sh timelog.corp.example.lu [other-dns-name ...]     # certs/server.key + certs/server.csr
 certreq -submit -attrib "CertificateTemplate:WebServer" server.csr server.cer   # domain-joined Windows host
 openssl x509 -inform DER -in server.cer -out server.pem                          # skip if already PEM
 cat server.pem issuing-ca.pem &gt; certs/server.crt</code></pre>
 
-  <h3>Check and apply</h3>
+  <h3>Check And Apply</h3>
 <pre><code># both lines must print the same hash
 openssl x509 -in certs/server.crt -noout -pubkey | openssl sha256
 openssl pkey -in certs/server.key -pubout | openssl sha256
@@ -165,12 +166,12 @@ docker compose restart proxy</code></pre>
   <h2>LDAP / Active Directory</h2>
   <p>Local accounts are checked first (a local admin can always sign in); everyone else is checked against the directory. Configure in <a href="/admin/settings#ldap">Admin › Settings › LDAP</a> (stored values override the <code>LDAP_*</code> variables of <code>.env</code>; <em>Reset to .env values</em> removes them).</p>
   <table class="table">
-    <thead><tr><th scope="col">Setting</th><th scope="col">Meaning / example</th></tr></thead>
+    <thead><tr><th scope="col">Setting</th><th scope="col">Meaning / Example</th></tr></thead>
     <tbody>
       <tr><th scope="row">Server URL</th><td><code>ldaps://dc01.corp.example.lu:636</code>, or <code>ldap://…</code> with StartTLS. Never clear text.</td></tr>
-      <tr><th scope="row">CA certificate</th><td>Paste the root/issuing CA (PEM) or use <code>certs/ldap-ca.pem</code>. Keep server verification on.</td></tr>
-      <tr><th scope="row">Bind DN / password</th><td>Read-only service account. The password is encrypted with a key derived from <code>SECRET_KEY</code> and never shown; rotating the key means re-entering it.</td></tr>
-      <tr><th scope="row">Search base / filter</th><td>E.g. <code>OU=Users,DC=corp,DC=example,DC=lu</code> and <code>(sAMAccountName={username})</code> (must contain <code>{username}</code>).</td></tr>
+      <tr><th scope="row">CA Certificate</th><td>Paste the root/issuing CA (PEM) or use <code>certs/ldap-ca.pem</code>. Keep server verification on.</td></tr>
+      <tr><th scope="row">Bind DN / Password</th><td>Read-only service account. The password is encrypted with a key derived from <code>SECRET_KEY</code> and never shown; rotating the key means re-entering it.</td></tr>
+      <tr><th scope="row">Search Base / Filter</th><td>E.g. <code>OU=Users,DC=corp,DC=example,DC=lu</code> and <code>(sAMAccountName={username})</code> (must contain <code>{username}</code>).</td></tr>
       <tr><th scope="row">Attributes</th><td>AD defaults: <code>sAMAccountName</code>, <code>givenName</code>, <code>sn</code>, <code>displayName</code>, <code>mail</code>, <code>department</code> (team), <code>manager</code>.</td></tr>
       <tr><th scope="row">Groups</th><td>DNs for <em>allowed to sign in</em>, <em>administrators</em>, <em>Experts</em>, <em>IT Procurement</em> (nested groups resolved by AD). An empty group means that flag is set by hand in Users.</td></tr>
     </tbody>
@@ -181,7 +182,7 @@ docker compose restart proxy</code></pre>
 </section>
 
 <section class="card docs" id="adm-import">
-  <h2>Import history (backfill)</h2>
+  <h2>Import History (Backfill)</h2>
   <p>Overtime workbooks: the month and year come from cell A2 (row 2 gives the day numbers), tabs such as READ FIRST are ignored, and a row with hours but nothing in column C is imported as Paid (reported on the result page).</p>
   <p>Admin › <a href="/admin/import">Import History</a> loads past months from the Finance workbooks (the same layout the Payroll page downloads). Upload the on-call workbooks, the overtime workbooks, or both (several files at once are fine: the Payroll page gives one workbook per month). A single workbook can also hold <strong>one sheet per month</strong>, such as a yearly file: every sheet is read, using the dates in its header (row 3 for on-call, A2 and row 2 for overtime), whatever the sheet is called. Keep <strong>Dry run</strong> ticked first: it lists the sheets that would be created and the rows that would be skipped, and saves nothing.</p>
   <ul>
@@ -194,7 +195,7 @@ docker compose restart proxy</code></pre>
 </section>
 
 <section class="card docs" id="adm-servicenow">
-  <h2>ServiceNow data (Reporting)</h2>
+  <h2>ServiceNow Data (Reporting)</h2>
   <p>Import change exports in <a href="/admin/servicenow">Admin › ServiceNow data</a> (<code>.xlsx</code> or <code>.csv</code>, several at once). Required columns: <strong>Short description</strong> (or Title / Summary), <strong>Assigned to</strong>, <strong>Planned start date</strong>, <strong>Planned end date</strong> (<code>YYYY-MM-DD hh:mm:ss</code>). Optional: <strong>Number</strong>, <strong>Description</strong> (also searched for vulnerability keywords). Header names ignore case, spaces, underscores, hyphens and dots.</p>
   <ul>
     <li><strong>Duplicates are safe</strong>: repeated rows count once; a change number is taken from the latest import that has it, so a rescheduled change is not counted twice. A file that adds nothing is not stored.</li>
@@ -205,7 +206,7 @@ docker compose restart proxy</code></pre>
 
 <section class="card docs" id="adm-ops">
   <h2>Operations</h2>
-  <h3>Maintenance mode</h3>
+  <h3>Maintenance Mode</h3>
   <p><a href="/admin/settings#maintenance">Admin › Settings › Maintenance</a> shows a banner (with your optional message) on every page, the sign-in page included, and makes Timelog <strong>read-only</strong> for everyone except administrators: no saving, submitting, withdrawing, approving or other changes. Signing in, viewing and downloading reports still work. It stays on until you switch it off. Unsaved input of someone filling in a form when it starts is lost.</p>
   <ul>
     <li><strong>Upload size</strong>: nginx allows 100 MB per request (ServiceNow data, Import History) and 210 MB for a backup upload. The largest single ServiceNow / Import History file is <code>UPLOAD_MAX_MB</code> in <code>.env</code> (default 25 MB, maximum 90), then <code>docker compose up -d</code>. A bare nginx <strong>413</strong> page means the proxy still runs an old configuration: <code>docker compose restart proxy</code>.</li>

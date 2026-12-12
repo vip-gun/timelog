@@ -82,7 +82,7 @@ def test_edit_form_offers_archive_and_delete(browser, users):
     html = admin.get(f"/admin/users/{users['carol'].id}").text
     assert html.lstrip().startswith("<!doctype html>")
     assert f"/admin/users/{users['carol'].id}/archive" in html and f"/admin/users/{users['carol'].id}/delete" in html
-    assert html.index("</form>") < html.index("Archive or delete")
+    assert html.index("</form>") < html.index("Archive Or Delete")
 
 
 def test_admin_deletes_submissions(browser, db, users):

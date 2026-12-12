@@ -26,7 +26,7 @@ def test_overtime_breakdown_by_day_type_day_and_night(browser, db, users):
     alice = browser("alice")
     alice.post("/overtime/entries", _ot("2026-08-12", "20:00", "23:00"))   # Wednesday: 2 h day + 1 h night
     page = alice.get("/overtime/2026/8").text
-    assert "Day hours" in page and "Night hours" in page and "Factor day / night" in page
+    assert "Day Hours" in page and "Night Hours" in page and "Factor Day / Night" in page
     row = page.split("Weekday</th>")[1].split("</tr>")[0]
     assert "2.00 h" in row and "1.00 h" in row and "3.00 h" in row and "&times;1.5 / &times;1.8" in row
     assert "&times;2.2 / &times;2.5" in page and "&times;3.5 / &times;3.8" in page
@@ -34,7 +34,7 @@ def test_overtime_breakdown_by_day_type_day_and_night(browser, db, users):
 
 def test_documentation_shows_rates(browser, users):
     page = browser("admin").get("/admin/docs").text
-    assert "Rates &amp; calculation" in page and 'id="adm-rates"' in page
+    assert "Rates &amp; Calculation" in page and 'id="adm-rates"' in page
     assert "STD" in page and "45.00" in page and "90.00" in page          # on-call rates of the default grade
     assert "HL121" in page and "&times;3.8" in page and "100% + 50% + 200%" in page
 
@@ -126,9 +126,9 @@ def test_current_month_button(browser, users):
     today = dt.date.today()
     alice = browser("alice")
     for kind in ("oncall", "overtime"):
-        assert "Go to Current Month" not in alice.get(f"/{kind}/{today.year}/{today.month}").text
+        assert "Go To Current Month" not in alice.get(f"/{kind}/{today.year}/{today.month}").text
         page = alice.get(f"/{kind}/2025/3").text
-        assert f'href="/{kind}/{today.year}/{today.month}"' in page and "Go to Current Month" in page
+        assert f'href="/{kind}/{today.year}/{today.month}"' in page and "Go To Current Month" in page
 
 
 def test_admin_documentation_page(browser, users):
@@ -167,8 +167,8 @@ def test_oncall_conflicts_highlighted_for_managers_only(browser, db, users):
 
     page = mgr.get(f"/oncall/2026/8?user_id={users['alice'].id}").text
     assert "On-call conflict" in page and "Carol" in page.title() and "11/08/2026" in page
-    assert page.count("⚠ conflict") == 1  # only the 11th overlaps, the 10th does not
-    assert "1 day(s) in conflict" in mgr.get("/approvals").text
+    assert page.count("⚠ Conflict") == 1  # only the 11th overlaps, the 10th does not
+    assert "1 Day(s) In Conflict" in mgr.get("/approvals").text
 
     # the employees themselves never see it
     assert "On-call conflict" not in alice.get("/oncall/2026/8").text

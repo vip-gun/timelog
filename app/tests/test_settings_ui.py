@@ -32,7 +32,7 @@ def test_ldap_settings_saved_encrypted_and_override_env(browser, db, users):
     assert eff.ldap_enabled and eff.ldap_url == "ldaps://127.0.0.1:1" and eff.ldap_bind_password == "S3cret-bind!"
     assert eff.ldap_timeout == 2
     page = admin.get("/admin/settings").text
-    assert "S3cret" not in page and "stored encrypted" in page  # write-only
+    assert "S3cret" not in page and "Stored Encrypted" in page  # write-only
     assert "Windows login" in browser().get("/login").text  # login page reflects DB setting
 
     # empty password keeps the stored one

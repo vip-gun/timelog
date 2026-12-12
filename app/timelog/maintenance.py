@@ -6,7 +6,7 @@ from typing import Optional
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
-from .app_settings import get_flag, get_setting
+from .app_settings import get_flag, get_setting, ui_font
 from .db import get_db
 from .models import SETTING_MAINTENANCE_ENABLED, SETTING_MAINTENANCE_MESSAGE, User
 
@@ -23,6 +23,7 @@ class MaintenanceLocked(Exception):
 
 def load_maintenance(request: Request, db: Session = Depends(get_db)) -> None:
     """App-wide dependency: makes the banner available to every page, including the sign-in page."""
+    request.state.font = ui_font(db)     # interface font, also needed on the sign-in page
     request.state.maintenance = (
         {"message": get_setting(db, SETTING_MAINTENANCE_MESSAGE)}
         if get_flag(db, SETTING_MAINTENANCE_ENABLED) else None)

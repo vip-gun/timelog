@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Settings{% endblock %}
 {% macro field(attr, label, placeholder="", span=False, help="") -%}
-<label class="{{ 'span-2' if span }}">{{ label }}{% if attr in ldap_custom %} <span class="tag" title="Stored in the database (overrides .env)">custom</span>{% endif %}
+<label class="{{ 'span-2' if span }}">{{ label }}{% if attr in ldap_custom %} <span class="tag" title="Stored in the database (overrides .env)">Custom</span>{% endif %}
   <input name="{{ attr }}" value="{{ ldap[attr] }}" placeholder="{{ placeholder }}" autocomplete="off" spellcheck="false" class="mono-input">
   
 </label>
@@ -10,7 +10,7 @@
 <label class="switch setting">
   <input type="checkbox" name="{{ attr }}" value="1" {% if ldap[attr] %}checked{% endif %}>
   <span class="track"><span class="thumb"></span></span>
-  <span><strong>{{ label }}</strong>{% if attr in ldap_custom %} <span class="tag">custom</span>{% endif %}</span>
+  <span><strong>{{ label }}</strong>{% if attr in ldap_custom %} <span class="tag">Custom</span>{% endif %}</span>
 </label>
 {%- endmacro %}
 {% block content %}
@@ -21,7 +21,7 @@
   <input type="hidden" name="csrf_token" value="{{ csrf }}">
   <div class="sheet-head">
     <h2>Maintenance</h2>
-    {% if maintenance_enabled %}<span class="badge badge-submitted">on</span>{% else %}<span class="badge badge-draft">off</span>{% endif %}
+    {% if maintenance_enabled %}<span class="badge badge-submitted">On</span>{% else %}<span class="badge badge-draft">Off</span>{% endif %}
   </div>
   <div class="settings-list">
   <label class="switch setting">
@@ -30,14 +30,33 @@
     <span><strong>Maintenance mode: show a banner and make Timelog read-only (except for administrators)</strong></span>
   </label>
   </div>
-  <label for="maintenance-message">Banner message (optional)</label>
+  <label for="maintenance-message">Banner Message (Optional)</label>
   <input id="maintenance-message" name="message" maxlength="500" value="{{ maintenance_message }}" placeholder="e.g. Back on Monday at 08:00.">
-  <div class="actions"><button class="btn btn-primary">Save maintenance mode</button></div>
+  <div class="actions"><button class="btn btn-primary">Save Maintenance Mode</button></div>
+</form>
+
+<form method="post" action="/admin/settings/font" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <h2>Font</h2>
+  <div class="font-options">
+  {% for key, name in fonts.items() %}
+  <label class="font-option">
+    <input type="radio" name="font" value="{{ key }}" {% if key == ui_font %}checked{% endif %}>
+    <span class="font-card fs-{{ key }}">
+      <strong class="font-name">{{ name }}</strong>
+      <span class="font-head">Overtime Approvals - August 2026</span>
+      <span class="font-body">Weekday 3.00 h, night 1.00 h. On-call 10/08/2026 to 17/08/2026. 0123456789</span>
+      <span class="font-body"><b>Bold Text</b> and regular text, Il1 O0 g q</span>
+    </span>
+  </label>
+  {% endfor %}
+  </div>
+  <div class="actions"><button class="btn btn-primary">Save Font</button></div>
 </form>
 
 <form method="post" action="/admin/settings" class="card">
   <input type="hidden" name="csrf_token" value="{{ csrf }}">
-  <h2>Features &amp; visibility</h2>
+  <h2>Features &amp; Visibility</h2>
   <div class="settings-list">
   <label class="switch setting">
     <input type="checkbox" name="til_enabled" value="1" {% if til_enabled %}checked{% endif %}>
@@ -58,31 +77,31 @@
       </span>
   </label>
   </div>
-  <h2>Payroll cut-off</h2>
+  <h2>Payroll Cut-off</h2>
   <div class="form-grid">
-    <label>Finance cut-off: day of the following month
+    <label>Finance Cut-off: Day Of The Following Month
       <input type="number" name="payroll_cutoff" min="1" max="28" value="{{ payroll_cutoff }}" required></label>
-    <div><a class="btn btn-ghost" href="/payroll/cutoffs">Cut-off calendar</a></div>
+    <div><a class="btn btn-ghost" href="/payroll/cutoffs">Cut-off Calendar</a></div>
   </div>
 
-  <h2>On-call rotation</h2>
+  <h2>On-call Rotation</h2>
   <div class="form-grid">
-    <label>The on-call week starts on
+    <label>The On-call Week Starts On
       <select name="week_start">
         {% for name in weekdays %}<option value="{{ loop.index0 }}" {% if week_start == loop.index0 %}selected{% endif %}>{{ name }}</option>{% endfor %}
       </select></label>
-    <label>Handover time
+    <label>Handover Time
       <select name="handover">
         {% for m in range(0, 1440, 30) %}{% set t = '%02d:%02d' % (m // 60, m % 60) %}<option value="{{ t }}" {% if handover == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
       </select></label>
   </div>
-  <div class="actions"><button class="btn btn-primary">Save settings</button></div>
+  <div class="actions"><button class="btn btn-primary">Save Settings</button></div>
 </form>
 
 <section class="card" id="ldap">
   <div class="sheet-head">
-    <h2>LDAP / Active Directory authentication</h2>
-    {% if ldap.ldap_enabled %}<span class="badge badge-approved">enabled</span>{% else %}<span class="badge badge-draft">disabled</span>{% endif %}
+    <h2>LDAP / Active Directory Authentication</h2>
+    {% if ldap.ldap_enabled %}<span class="badge badge-approved">Enabled</span>{% else %}<span class="badge badge-draft">Disabled</span>{% endif %}
   </div>
 
   <form method="post" action="/admin/settings/ldap" class="ldap-form">
@@ -90,28 +109,28 @@
 
     <fieldset>
       <legend>Connection</legend>
-      {{ toggle("ldap_enabled", "Enable LDAP authentication", "Users without a local account sign in with their directory credentials.") }}
+      {{ toggle("ldap_enabled", "Enable LDAP Authentication", "Users without a local account sign in with their directory credentials.") }}
       <div class="form-grid">
         {{ field("ldap_url", "Server URL", "ldaps://dc01.corp.example.lu:636", True, "ldaps:// (port 636) or ldap:// with StartTLS (port 389).") }}
-        <label>Timeout (s){% if "ldap_timeout" in ldap_custom %} <span class="tag">custom</span>{% endif %}
+        <label>Timeout (s){% if "ldap_timeout" in ldap_custom %} <span class="tag">Custom</span>{% endif %}
           <input name="ldap_timeout" type="number" min="1" max="120" value="{{ ldap.ldap_timeout }}"></label>
       </div>
       <div class="toggles">
         {{ toggle("ldap_start_tls", "Use StartTLS", "Upgrade an ldap:// connection to TLS.") }}
-        {{ toggle("ldap_verify_cert", "Verify the server certificate", "Keep enabled in production.") }}
+        {{ toggle("ldap_verify_cert", "Verify The Server Certificate", "Keep enabled in production.") }}
       </div>
-      <label>CA certificate (PEM){% if "ldap_ca_cert_data" in ldap_custom %} <span class="tag">custom</span>{% endif %}
+      <label>CA Certificate (PEM){% if "ldap_ca_cert_data" in ldap_custom %} <span class="tag">Custom</span>{% endif %}
         <textarea name="ldap_ca_cert_data" rows="4" class="mono-input" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----&#10;… Microsoft PKI root (and issuing) CA …&#10;-----END CERTIFICATE-----">{{ ldap.ldap_ca_cert_data }}</textarea>
         
       </label>
     </fieldset>
 
     <fieldset>
-      <legend>Service account</legend>
+      <legend>Service Account</legend>
       <div class="form-grid">
         {{ field("ldap_bind_dn", "Bind DN", "CN=svc-timelog,OU=Service Accounts,DC=corp,DC=example,DC=lu", True) }}
-        <label class="span-2">Bind password
-          {% if secret_status == "database" %}<span class="tag">stored encrypted</span>{% elif secret_status == "environment" %}<span class="tag">from .env</span>{% elif secret_status == "unreadable" %}<span class="tag tag-late">unreadable - re-enter</span>{% endif %}
+        <label class="span-2">Bind Password
+          {% if secret_status == "database" %}<span class="tag">Stored Encrypted</span>{% elif secret_status == "environment" %}<span class="tag">From .env</span>{% elif secret_status == "unreadable" %}<span class="tag tag-late">Unreadable - Re-enter</span>{% endif %}
           <input name="ldap_bind_password" type="password" autocomplete="new-password" placeholder="{{ 'Leave empty to keep the current password' if secret_status in ('database', 'environment') else '' }}">
           
         </label>
@@ -122,52 +141,52 @@
     <fieldset>
       <legend>Users</legend>
       <div class="form-grid">
-        {{ field("ldap_user_base_dn", "User search base", "OU=Users,DC=corp,DC=example,DC=lu", True) }}
-        {{ field("ldap_user_filter", "User filter", "(&(objectClass=user)(sAMAccountName={username}))", True, "Must contain {username}.") }}
+        {{ field("ldap_user_base_dn", "User Search Base", "OU=Users,DC=corp,DC=example,DC=lu", True) }}
+        {{ field("ldap_user_filter", "User Filter", "(&(objectClass=user)(sAMAccountName={username}))", True, "Must contain {username}.") }}
       </div>
     </fieldset>
 
     <fieldset>
-      <legend>Attribute mapping</legend>
+      <legend>Attribute Mapping</legend>
       <div class="form-grid">
         {{ field("ldap_attr_username", "Username", "sAMAccountName") }}
-        {{ field("ldap_attr_first_name", "First name", "givenName") }}
-        {{ field("ldap_attr_last_name", "Last name", "sn") }}
-        {{ field("ldap_attr_display_name", "Display name", "displayName") }}
+        {{ field("ldap_attr_first_name", "First Name", "givenName") }}
+        {{ field("ldap_attr_last_name", "Last Name", "sn") }}
+        {{ field("ldap_attr_display_name", "Display Name", "displayName") }}
         {{ field("ldap_attr_email", "E-mail", "mail") }}
         {{ field("ldap_attr_team", "Team", "department") }}
-        {{ field("ldap_attr_manager", "Line manager (DN)", "manager") }}
+        {{ field("ldap_attr_manager", "Line Manager (DN)", "manager") }}
       </div>
     </fieldset>
 
     <fieldset>
       <legend>Groups </legend>
       <div class="form-grid">
-        {{ field("ldap_group_required", "Allowed to sign in", "CN=APP-TimeLog-Users,OU=Groups,…", True) }}
+        {{ field("ldap_group_required", "Allowed To Sign In", "CN=APP-TimeLog-Users,OU=Groups,…", True) }}
         {{ field("ldap_group_admin", "Administrators", "CN=APP-TimeLog-Admins,OU=Groups,…", True) }}
-        {{ field("ldap_group_expert", "Expert employees", "CN=APP-TimeLog-Experts,OU=Groups,…", True) }}
+        {{ field("ldap_group_expert", "Expert Employees", "CN=APP-TimeLog-Experts,OU=Groups,…", True) }}
         {{ field("ldap_group_procurement", "IT Procurement", "CN=APP-TimeLog-Procurement,OU=Groups,…", True) }}
       </div>
     </fieldset>
 
     <div class="actions">
-      <button class="btn btn-primary">Save LDAP settings</button>
+      <button class="btn btn-primary">Save LDAP Settings</button>
     </div>
   </form>
   {% if ldap_custom %}
   <form method="post" action="/admin/settings/ldap/reset" class="actions" data-confirm="Discard all LDAP values stored in the database and use the .env values again?">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
-    <button class="btn btn-ghost btn-sm">Reset to .env values</button>
+    <button class="btn btn-ghost btn-sm">Reset To .env Values</button>
   </form>
   {% endif %}
 
 <div id="ldap-test" class="ldap-test">
-  <h3>Test connection</h3>
+  <h3>Test Connection</h3>
   <form method="post" action="/admin/settings/ldap/test#ldap-test" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
-    <label class="sr-only" for="test-username">Username to look up</label>
+    <label class="sr-only" for="test-username">Username To Look Up</label>
     <input id="test-username" name="test_username" value="{{ test_username or '' }}" placeholder="Username to look up (optional)" autocomplete="off">
-    <button class="btn btn-secondary">Test connection</button>
+    <button class="btn btn-secondary">Test Connection</button>
   </form>
   {% if diagnosis %}
   <ul class="checklist stagger">
@@ -183,7 +202,7 @@
         <tr><th scope="row">Name</th><td>{{ p.first_name }} {{ p.last_name }}{% if p.display_name %} <span class="muted">({{ p.display_name }})</span>{% endif %}</td></tr>
         <tr><th scope="row">E-mail</th><td>{{ p.email or "—" }}</td></tr>
         <tr><th scope="row">Team</th><td>{{ p.team or "—" }}</td></tr>
-        <tr><th scope="row">Line manager</th><td>{{ p.manager.display_name or p.manager.username if p.manager else "—" }}</td></tr>
+        <tr><th scope="row">Line Manager</th><td>{{ p.manager.display_name or p.manager.username if p.manager else "—" }}</td></tr>
         <tr><th scope="row">Administrator</th><td>{{ "n/a (manual)" if p.is_admin is none else ("yes" if p.is_admin else "no") }}</td></tr>
         <tr><th scope="row">Expert</th><td>{{ "n/a (manual)" if p.is_expert is none else ("yes" if p.is_expert else "no") }}</td></tr>
       </tbody>

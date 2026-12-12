@@ -20,13 +20,13 @@
           <select name="part" data-autosubmit>{% for k, v in parts %}<option value="{{ k }}" {% if k == part %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
         </label>
         <label>Team
-          <select name="team" data-autosubmit><option value="">All teams</option>{% for t in teams %}<option value="{{ t }}" {% if t == team %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+          <select name="team" data-autosubmit><option value="">All Teams</option>{% for t in teams %}<option value="{{ t }}" {% if t == team %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
         </label>
         <label>Sheets
-          <select name="status" data-autosubmit><option value="all" {% if status == "all" %}selected{% endif %}>Submitted + approved</option><option value="approved" {% if status == "approved" %}selected{% endif %}>Approved only</option></select>
+          <select name="status" data-autosubmit><option value="all" {% if status == "all" %}selected{% endif %}>Submitted + Approved</option><option value="approved" {% if status == "approved" %}selected{% endif %}>Approved Only</option></select>
         </label>
         {% if view in trended %}
-        <label>Trend by
+        <label>Trend By
           <select name="gran" data-autosubmit>{% for k, v in granularity.items() %}<option value="{{ k }}" {% if k == gran %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
         </label>
         {% else %}<input type="hidden" name="gran" value="{{ gran }}">{% endif %}

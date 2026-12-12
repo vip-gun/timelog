@@ -6,23 +6,23 @@
 <form method="get" class="inline-form">
   <label class="sr-only" for="f-user">User</label>
   <select id="f-user" name="user_id" data-autosubmit>
-    <option value="">All users</option>
+    <option value="">All Users</option>
     {% for p in people %}<option value="{{ p.id }}" {% if f_user == p.id %}selected{% endif %}>{{ p.full_name }} ({{ p.username }})</option>{% endfor %}
   </select>
   <label class="sr-only" for="f-year">Year</label>
   <select id="f-year" name="year" data-autosubmit>
-    <option value="">All years</option>
+    <option value="">All Years</option>
     {% for y in years %}<option value="{{ y }}" {% if f_year == y %}selected{% endif %}>{{ y }}</option>{% endfor %}
   </select>
   <label class="sr-only" for="f-kind">Kind</label>
   <select id="f-kind" name="kind" data-autosubmit>
-    <option value="">On-call and overtime</option>
+    <option value="">On-call And Overtime</option>
     <option value="oncall" {% if f_kind == "oncall" %}selected{% endif %}>On-call</option>
     <option value="overtime" {% if f_kind == "overtime" %}selected{% endif %}>Overtime</option>
   </select>
   <label class="sr-only" for="f-status">Status</label>
   <select id="f-status" name="status" data-autosubmit>
-    <option value="">All statuses</option>
+    <option value="">All Statuses</option>
     {% for s in statuses %}<option value="{{ s }}" {% if f_status == s %}selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}
   </select>
   <button class="btn btn-ghost">Filter</button>
@@ -33,13 +33,13 @@
   <input type="hidden" name="back" value="{{ back }}">
   <div class="table-wrap">
   <table class="table">
-    <thead><tr><th scope="col"><input type="checkbox" data-select-all="sheet_ids" aria-label="Select all submissions shown"></th><th scope="col">User</th><th scope="col">Kind</th><th scope="col">Month</th><th scope="col">Status</th><th scope="col">Lines</th><th scope="col">Paid with</th><th scope="col">Sent to Finance</th></tr></thead>
+    <thead><tr><th scope="col"><input type="checkbox" data-select-all="sheet_ids" aria-label="Select all submissions shown"></th><th scope="col">User</th><th scope="col">Kind</th><th scope="col">Month</th><th scope="col">Status</th><th scope="col">Lines</th><th scope="col">Paid With</th><th scope="col">Sent To Finance</th></tr></thead>
     <tbody>
     {% for s in sheets %}
       <tr>
         <td><input type="checkbox" name="sheet_ids" value="{{ s.id }}" aria-label="Select sheet {{ s.id }}"></td>
         <td>{{ s.user.full_name }} <span class="muted small">{{ s.user.username }}</span></td>
-        <td>{{ "On-call" if s.kind == "oncall" else "Overtime" }}{% if s.seq > 1 %} <span class="tag">suppl. {{ s.seq }}</span>{% endif %}</td>
+        <td>{{ "On-call" if s.kind == "oncall" else "Overtime" }}{% if s.seq > 1 %} <span class="tag">Suppl. {{ s.seq }}</span>{% endif %}</td>
         <td>{{ month_label(s.year, s.month) }}</td>
         <td>{{ s.status|capitalize }}</td>
         <td>{{ s.oncall_days|length if s.kind == "oncall" else s.overtime_entries|length }}</td>
@@ -57,9 +57,9 @@
   <div class="card">
     <p><strong><span class="js-selected-count">0</span> selected.</strong> Deleted sheets cannot be recovered (make a <a href="/admin/backup">backup</a> first if unsure). Approved sheets sent to Finance are included: a payroll run left empty is removed too.</p>
     <div class="inline-form">
-      <label class="sr-only" for="confirm-delete">Type DELETE to confirm</label>
+      <label class="sr-only" for="confirm-delete">Type DELETE To Confirm</label>
       <input id="confirm-delete" name="confirm" autocomplete="off" placeholder="Type DELETE to confirm">
-      <button class="btn btn-danger" data-confirm="Permanently delete the selected submissions?">Delete selected</button>
+      <button class="btn btn-danger" data-confirm="Permanently delete the selected submissions?">Delete Selected</button>
     </div>
   </div>
   {% endif %}

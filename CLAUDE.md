@@ -119,11 +119,12 @@ A weekend day that is also a holiday counts in HL121 only (never HL130).
   when switching view; Interventions and Vulnerability add *Trend by* (months/quarters/years; a selected quarter or month limits
   the trend to it, and "years" then compares that same period).
   `/team`, `/analysis`, `/ooh` redirect (301). No Overview tab: the team sheet status and late claims are at the bottom of **Approvals**.
-  - **Statistics**: tiles *Weekends Worked*, *Overtime - Total Interventions*, *Overtime - Total Hours Spent*, *Overtime - Intervention
-    Count for Experts* (ServiceNow); below, full width, **On-call** first (*On-call - Total Count*, runs of consecutive booked days,
-    counted in the period of the first day) then **Overtime** (the three overtime figures; an overtime intervention is one
-    entry, halves split at midnight count once). Each card: share-per-team donut, per team and per person bars with the year
-    earlier and growth/drop inside the chart. No on-call day or out-of-hours hour figures. Running periods are worded "2026 Year to Date" / "Quarter to Date" / "Month to Date".
+  - **Statistics**: tiles *Weekends Worked*, *Overtime - Total Interventions*, *Overtime - Total Hours Spent*; below, full width,
+    **On-call** first (*On-call - Total Count*, runs of consecutive booked days, counted in the period of the first day) then
+    **Overtime** (the two overtime figures). *Total Interventions* adds up the two calculations in one chart: an overtime session
+    (one entry, halves split at midnight count once) for officers, one ServiceNow change out of hours for Experts, managers and
+    Management accounts (see "Intervention" below). Each card: share-per-team donut, per team and per person bars with the year
+    earlier and growth/drop inside the chart. No on-call day or out-of-hours hour figures. Running periods are worded "2026 Year To Date" / "Quarter To Date" / "Month To Date".
   - **Trends**: *Interventions* (month: last 12, quarter: last 8, year: up to 5; sections *Interventions - Overtime* (against the
     year earlier), *Interventions - Distribution per Role*, *Overtime - Hours Spent* (Officers)), *Weekends worked* (at the top a calendar of the weekends of the period, one column per weekend with a Saturday and a Sunday square, stronger the more people worked that day, next to a ring "x / 52 weekends" (worked, not worked, still to come); then per month of the selected period against the year before; per team, per person; Sat/Sun pair with overtime, an out-of-hours change or an on-call intervention; on-call alone listed
     separately), *Vulnerability Management* (only what mentions a
@@ -342,11 +343,16 @@ approved ──reopen (admin only, audited, latest sheet of the month only)─�
 | background / surface / text | `#F3F5F8` / `#FFFFFF` / `#1F2D3A` | `#111820` / `#1A2430` / `#ECF0F4` |
 | success / warning | `#1B7A4B` / `#9A5B00` | `#66D19A` / `#F6B445` |
 
-- Look: **floating rounded white top bar** (`--chrome`, 20 px radius, shadow, 10 px from the edges; logo + name + tagline on the left, nav tabs in a grey pill group with the active tab a filled navy pill, bell/theme/user and an **orange Sign Out button** on the right, as in ResOps), soft rounded cards (16 px) with a soft shadow, 8 px buttons/inputs with an orange focus ring, sentence-case buttons, soft radial gradient background; **no pattern on the app background** (it looked noisy), a login screen with a navy hero (timeline bars + clock art), rounded toasts/banners, pill badges and tags. Brand mark: navy rounded tile with a clock (grey ring, orange hand, red base bar), also the favicon. **System font stack, no web fonts** (the former self-hosted fonts were removed); monospace only for figures/dates/refs.
+- Look: **floating rounded white top bar** (`--chrome`, 20 px radius, shadow, 10 px from the edges; logo + name + tagline on the left, nav tabs in a grey pill group with the active tab a filled navy pill, bell/theme/user and an **orange Sign Out button** on the right, as in ResOps), soft rounded cards (16 px) with a soft shadow, 8 px buttons/inputs with an orange focus ring, sentence-case buttons, soft radial gradient background; **no pattern on the app background** (it looked noisy), a login screen with a navy hero (timeline bars + clock art), rounded toasts/banners, pill badges and tags. Brand mark: navy rounded tile with a clock (grey ring, orange hand, red base bar), also the favicon. **Font**: default is the system stack ("Segoe UI Variable Text" first for Windows 11); admins can switch the whole app to a **bundled font** in Admin › Settings › Font (`app_settings.ui_font`: `system`, `inter`, `source-sans`, `open-sans`; variable woff2 files in `static/fonts/`, OFL, notice in `static/fonts/NOTICE.txt`, no external request, CSP unchanged). Applied as `<html data-font>` on every page including sign-in (`maintenance.load_maintenance` sets `request.state.font`); the settings card previews each font in its own face (render it in a Windows browser to judge). Audited `font_update`. Monospace only for figures/dates/refs.
 - **Dark mode**: automatic from the OS (`prefers-color-scheme: dark`), per-user override with the header button (cycles auto → dark → light, `users.theme`, `POST /preferences/theme`, rendered as `<html data-theme>` so there is no flash and no script; strict CSP kept). The dark values exist twice in `style.css` (OS-driven block and `data-theme="dark"` block): edit both. New colours must be tokens (`--surface-2`, `--ok-bg`, `--accent-text`, `--accent-bg`, `--primary-solid` + `--on-solid`), never hard-coded hex. Signature canvas/images stay white; print stays light. `<meta name="color-scheme" content="light dark">` in `base.html`.
 - **Drop-down fields** (`select`) draw their own chevron (`--chevron` token, data-URI SVG, light and dark values; `appearance: none`, 0.95 rem from the edge, extra right padding), so the arrow never touches the border; keep `background-color` (not the `background` shorthand) on `input/select/textarea` rules or the arrow disappears.
 - Motion is short and linear (≤ 0.2 s fade-in of rows/cards, toasts slide 16 px, brief colour flash when an amount changes, 0.4 s count-up), all disabled by `prefers-reduced-motion`.
 - **The header must stay perfectly static** (user requirement): no entrance animation, **no View Transitions**, fixed height (60 px, nav never wraps), `scrollbar-gutter: stable` + `overflow-y: scroll`. Navigation is plain page loads. Static assets are cache-busted with `?v={{ build.asset_tag }}`. Below 1700 px the header hides the user name and the tagline and tightens the tabs so the nav fits; the payroll deadline box hides ≤ 1440 px. The Admin button stays dark red (`--burgundy`); the User Guide tab is an outlined pill.
+- **House rule: capitalise the first letter of every word** of every header, title, tab, menu entry, button, legend, chart label,
+  table heading and form label ("Distribution Over Working Period", "Same Period A Year Earlier", "On-call - Total Count"), small words
+  included; words inside a hyphenated compound keep their spelling ("On-call"). Sentences (descriptions, messages, empty states)
+  stay normal. Use the `titlecase` Jinja filter for computed labels. The Reporting pages are checked by
+  `test_reporting_headers_and_labels_start_with_a_capital`; other pages are brought in line when they are touched.
 - The browser tab title and the nav labels are title-cased (`titlecase` Jinja filter in `web.py`: "Timelog - Overtime Aug 2026", "Sign In", "Reporting").
 
 ### 6.2 HTTPS / Microsoft PKI
@@ -524,6 +530,7 @@ The JS (`static/app.js`) has no automated tests; static assets are excluded from
 
 ## 9. Current state
 
+- 2.2.3: app-wide Title Case labels (house rule, crawler test), Statistics merges expert interventions into Total Interventions, renamed Reporting panels, Admin › Settings › Font (bundled fonts).
 - 2.2.2: Weekends Worked calendar and monthly chart, burgundy replaces teal, Vulnerability Management shows vulnerability-related
   items only.
 - 2.2.1: Reporting side menu with four views and shared filters, Statistics full width, Weekends Worked per month with a pie.
@@ -531,7 +538,7 @@ The JS (`static/app.js`) has no automated tests; static assets are excluded from
   hours).
 - 2.1.1 fixed two imports found on real files: ServiceNow workbooks declaring a wrong sheet size (the reader calls
   `reset_dimensions()`), and hand-kept overtime workbooks (Import History: month/year from A2, blank Paid/TIL = Paid).
-- Version **2.2.2** (2.0.2 plus: maintenance mode; Statistics and Analysis replaced by Reporting + Admin › ServiceNow data). 170 pytest
+- Version **2.2.3** (2.0.2 plus: maintenance mode; Statistics and Analysis replaced by Reporting + Admin › ServiceNow data). 180 pytest
   tests pass on SQLite; the backup and restore tests were last run on PostgreSQL 16 on 1.18.5. README screenshots of Reporting are
   still to be taken.
 - Security checks on 2.2.2 (2026-12-11): Dependency-Track **0 findings**; Grype (project directory) **0 findings**; images (Grype):

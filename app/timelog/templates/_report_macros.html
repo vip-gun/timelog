@@ -55,7 +55,7 @@
   {% for s in c.cells %}<rect class="hm hm{{ s.level }}{{ ' hm-future' if s.future }}" x="{{ s.x }}" y="{{ s.y }}" width="{{ c.square }}" height="{{ c.square }}" rx="4"><title>{{ s.title }}</title></rect>{% if s.text %}<text class="axis hmt hmt{{ s.level }}" x="{{ s.tx }}" y="{{ s.ty }}" text-anchor="middle">{{ s.text }}</text>{% endif %}{% endfor %}
   <text class="axis small" x="{{ c.w - 200 }}" y="{{ c.legend_y + 12 }}" text-anchor="end">Fewer</text>
   {% for l in c.legend %}<rect class="hm hm{{ l.level }}" x="{{ l.x }}" y="{{ c.legend_y }}" width="{{ c.square - 4 }}" height="{{ c.square - 4 }}" rx="3"/>{% endfor %}
-  <text class="axis small" x="{{ c.w - 64 }}" y="{{ c.legend_y + 12 }}">More people</text>
+  <text class="axis small" x="{{ c.w - 64 }}" y="{{ c.legend_y + 12 }}">More People</text>
 </svg>
 {%- endmacro %}
 
@@ -65,7 +65,7 @@
   <thead><tr><th scope="col">Period</th><th scope="col" class="r">{{ unit }}</th><th scope="col" class="r">Vs Previous</th><th scope="col" class="r">A Year Earlier</th><th scope="col" class="r">Year On Year</th></tr></thead>
   <tbody>
   {% for r in rows %}
-    <tr><th scope="row">{{ r.label }}{% if r.in_progress %} <span class="tag">in progress</span>{% endif %}</th>
+    <tr><th scope="row">{{ r.label }}{% if r.in_progress %} <span class="tag">In Progress</span>{% endif %}</th>
       <td class="r"><strong>{{ num(r.value) }}</strong></td><td class="r">{{ delta(r.step) }}</td>
       <td class="r">{% if r.year_earlier is none %}<span class="muted">–</span>{% else %}{{ num(r.year_earlier) }}{% endif %}</td><td class="r">{{ delta(r.yoy) }}</td></tr>
   {% endfor %}

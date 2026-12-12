@@ -3,18 +3,18 @@
 {% block content %}
 {% include "admin/_nav.html" %}
 <div class="row-between">
-  <h1>{{ "Archived users" if archived else "Users" }}</h1>
+  <h1>{{ "Archived Users" if archived else "Users" }}</h1>
   <div class="actions">
-    {% if archived %}<a class="btn btn-ghost" href="/admin/users">Back to users</a>{% elif n_archived %}<a class="btn btn-ghost" href="/admin/users?archived=1">Archived ({{ n_archived }})</a>{% endif %}
-    <a class="btn btn-ghost" href="/admin/users/ldap">Prepare LDAP users</a>
-    <a class="btn btn-primary" href="/admin/users/new">New local user</a>
+    {% if archived %}<a class="btn btn-ghost" href="/admin/users">Back To Users</a>{% elif n_archived %}<a class="btn btn-ghost" href="/admin/users?archived=1">Archived ({{ n_archived }})</a>{% endif %}
+    <a class="btn btn-ghost" href="/admin/users/ldap">Prepare LDAP Users</a>
+    <a class="btn btn-primary" href="/admin/users/new">New Local User</a>
   </div>
 </div>
-<form method="get" class="inline-form"><input type="hidden" name="archived" value="{{ 1 if archived else 0 }}"><label class="sr-only" for="user-search">Search users</label><input id="user-search" name="q" value="{{ q }}" placeholder="Search name, username, team">
+<form method="get" class="inline-form"><input type="hidden" name="archived" value="{{ 1 if archived else 0 }}"><label class="sr-only" for="user-search">Search Users</label><input id="user-search" name="q" value="{{ q }}" placeholder="Search name, username, team">
   <label class="sr-only" for="team-filter">Team</label>
   <select id="team-filter" name="team" data-autosubmit>
-    <option value="">All teams</option>
-    <option value="{{ no_team }}" {% if team == no_team %}selected{% endif %}>(no team)</option>
+    <option value="">All Teams</option>
+    <option value="{{ no_team }}" {% if team == no_team %}selected{% endif %}>(No Team)</option>
     {% for t in teams %}<option value="{{ t }}" {% if team|lower == t|lower %}selected{% endif %}>{{ t }}</option>{% endfor %}
   </select>
   <button class="btn btn-ghost">Search</button></form>
@@ -24,7 +24,7 @@
   <input type="hidden" name="csrf_token" value="{{ csrf }}">
   <input type="hidden" name="back" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}">
   <div class="bulk-head">
-    <h2>Bulk edit</h2>
+    <h2>Bulk Edit</h2>
     <span class="bulk-count"><span class="js-selected-count">0</span> selected</span>
     
   </div>
@@ -34,17 +34,17 @@
       <label>Team <input name="team" list="bulk-team-list" autocomplete="off" placeholder="no change"></label>
       <datalist id="bulk-team-list">{% for t in teams %}<option value="{{ t }}">{% endfor %}</datalist>
       <label class="check"><input type="checkbox" name="clear_team" value="1"> Remove from their team</label>
-      <label>Line manager
+      <label>Line Manager
         <select name="manager_id">
-          <option value="">— no change —</option>
-          <option value="__none__">— no manager —</option>
+          <option value="">— No Change —</option>
+          <option value="__none__">— No Manager —</option>
           {% for m in managers %}<option value="{{ m.id }}">{{ m.full_name }} ({{ m.username }})</option>{% endfor %}
         </select>
       </label>
       <label>Grade
         <select name="grade_id">
-          <option value="">— no change —</option>
-          <option value="__default__">default grade</option>
+          <option value="">— No Change —</option>
+          <option value="__default__">Default Grade</option>
           {% for g in grades %}<option value="{{ g.id }}">{{ g.code }} – {{ g.name }}</option>{% endfor %}
         </select>
       </label>
@@ -52,19 +52,19 @@
     <fieldset class="bulk-group">
       <legend>Roles</legend>
       <label>Expert
-        <select name="is_expert"><option value="">— no change —</option><option value="1">Set as Expert</option><option value="0">Remove Expert</option></select>
+        <select name="is_expert"><option value="">— No Change —</option><option value="1">Set As Expert</option><option value="0">Remove Expert</option></select>
       </label>
       <label>Management
-        <select name="is_management"><option value="">— no change —</option><option value="1">Set as Management</option><option value="0">Remove Management</option></select>
+        <select name="is_management"><option value="">— No Change —</option><option value="1">Set As Management</option><option value="0">Remove Management</option></select>
       </label>
     </fieldset>
     <fieldset class="bulk-group">
-      <legend>Directory (LDAP users)</legend>
+      <legend>Directory (LDAP Users)</legend>
       <label class="check"><input type="checkbox" name="reload_ldap" value="1"> Reload from the directory</label>
       <label class="check"><input type="checkbox" name="lock" value="1" checked> Lock what I change</label>
     </fieldset>
   </div>
-  <div class="actions"><button class="btn btn-primary" data-confirm="Apply these changes to the selected users?">Apply to selected</button></div>
+  <div class="actions"><button class="btn btn-primary" data-confirm="Apply these changes to the selected users?">Apply To Selected</button></div>
 </form>
 {% endif %}
 <div class="table-wrap">
@@ -80,11 +80,11 @@
       {% if not archived %}<td><input type="checkbox" name="user_ids" value="{{ u.id }}" form="bulk-form" aria-label="Select {{ u.username }}"></td>{% endif %}
       <td><a href="/admin/users/{{ u.id }}">{{ u.username }}</a></td>
       <td>{{ u.full_name }}</td>
-      <td>{{ u.team }}{% if u.team|trim|lower in oncall_off %} <span class="tag">No on-call</span>{% endif %}{% if u.team_locked %} 🔒{% endif %}</td>
+      <td>{{ u.team }}{% if u.team|trim|lower in oncall_off %} <span class="tag">No On-call</span>{% endif %}{% if u.team_locked %} 🔒{% endif %}</td>
       <td>{{ u.manager.full_name if u.manager else "—" }}{% if u.manager_locked %} 🔒{% endif %}</td>
       <td>{{ u.grade.code if u.grade else "default" }}</td>
-      <td>{{ u.auth_source }}</td>
-      <td>{% if u.is_admin %}<span class="tag">Admin</span>{% endif %}{% if u.is_expert %}<span class="tag">Expert</span>{% endif %}{% if u.is_procurement %}<span class="tag">Procurement</span>{% endif %}{% if u.is_management %}<span class="tag">Management</span>{% endif %}{% if u.auth_source == "ldap" and not u.last_login_at %}<span class="tag" title="Prepared by an administrator; completed from the directory at first sign-in">Not signed in yet</span>{% endif %}{% if u.is_archived %}<span class="tag">Archived</span>{% elif not u.is_active %}<span class="tag">Inactive</span>{% endif %}</td>
+      <td>{{ u.auth_source|titlecase }}</td>
+      <td>{% if u.is_admin %}<span class="tag">Admin</span>{% endif %}{% if u.is_expert %}<span class="tag">Expert</span>{% endif %}{% if u.is_procurement %}<span class="tag">Procurement</span>{% endif %}{% if u.is_management %}<span class="tag">Management</span>{% endif %}{% if u.auth_source == "ldap" and not u.last_login_at %}<span class="tag" title="Prepared by an administrator; completed from the directory at first sign-in">Not Signed In Yet</span>{% endif %}{% if u.is_archived %}<span class="tag">Archived</span>{% elif not u.is_active %}<span class="tag">Inactive</span>{% endif %}</td>
       <td>{{ u.last_login_at|datetime }}</td>
     </tr>
   {% endfor %}

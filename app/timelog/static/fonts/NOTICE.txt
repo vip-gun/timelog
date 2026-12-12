@@ -1,0 +1,7 @@
+Bundled fonts (served from /static/fonts, no external requests)
+
+Inter (inter-var.woff2): Copyright (c) 2016 The Inter Project Authors. SIL Open Font License 1.1.
+Source Sans 3 (source-sans-3-var.woff2): Copyright 2010-2020 Adobe. SIL Open Font License 1.1.
+Open Sans (open-sans-var.woff2): Copyright 2020 The Open Sans Project Authors. SIL Open Font License 1.1.
+
+Obtained from the Fontsource distribution (latin subset, variable weight) and the Inter release. The licence text is in LICENSE-OFL.txt.

@@ -2,7 +2,7 @@
 {% block title %}Cut-off Calendar{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><span class="eyebrow">Payroll</span><h1>Cut-off calendar {{ year }}</h1></div>
+  <div><span class="eyebrow">Payroll</span><h1>Cut-off Calendar {{ year }}</h1></div>
   <div class="actions">
     <a class="btn btn-ghost" href="/payroll">Payroll</a>
     <a class="btn btn-ghost" href="/payroll/cutoffs?year={{ year - 1 }}">&larr; {{ year - 1 }}</a>
@@ -14,21 +14,21 @@
   <input type="hidden" name="year" value="{{ year }}">
   <div class="table-wrap">
   <table class="table animate">
-    <thead><tr><th scope="col">Cut-off month</th><th scope="col">Applies to work of</th><th scope="col">Cut-off date</th><th scope="col">Default pattern</th><th scope="col">Status</th></tr></thead>
+    <thead><tr><th scope="col">Cut-off Month</th><th scope="col">Applies To Work Of</th><th scope="col">Cut-off Date</th><th scope="col">Default Pattern</th><th scope="col">Status</th></tr></thead>
     <tbody>
     {% for r in rows %}
       <tr>
         <th scope="row">{{ r.label }}</th>
         <td>{{ r.work }}</td>
-        <td><label class="sr-only" for="d_{{ r.month }}">{{ r.label }} cut-off date (work of {{ r.work }})</label>
+        <td><label class="sr-only" for="d_{{ r.month }}">{{ r.label }} Cut-off Date (Work Of {{ r.work }})</label>
           <input type="date" id="d_{{ r.month }}" name="d_{{ r.month }}" value="{{ r.date.isoformat() if r.date }}" {% if r.closed %}disabled{% endif %}></td>
-        <td class="muted">{{ r.default|date }}{% if not r.date %} <span class="tag">in use</span>{% endif %}</td>
-        <td>{% if r.closed %}<span class="badge badge-approved">sent to Finance</span>{% elif r.date %}<span class="tag">custom</span>{% else %}<span class="muted">default</span>{% endif %}</td>
+        <td class="muted">{{ r.default|date }}{% if not r.date %} <span class="tag">In Use</span>{% endif %}</td>
+        <td>{% if r.closed %}<span class="badge badge-approved">Sent To Finance</span>{% elif r.date %}<span class="tag">Custom</span>{% else %}<span class="muted">default</span>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
-  <div class="actions"><button class="btn btn-primary">Save calendar</button></div>
+  <div class="actions"><button class="btn btn-primary">Save Calendar</button></div>
 </form>
 {% endblock %}

@@ -53,7 +53,7 @@ def hbars(rows: Sequence[tuple], label: str, width: int = HALF) -> dict:
             "bar": {"w": round(max(w, 2), 1) if now else 0, "css": css, "title": f"{name} · {label}: {fmt(now)}"},
             "value": {"x": round(label_w + (w - 7 if inside else w + (6 if now else 0)), 1), "text": fmt(now),
                       "inside": inside},
-            "before": {"w": round(max(wb, 2), 1) if before else 0, "text": f"{fmt(before)} a year earlier",
+            "before": {"w": round(max(wb, 2), 1) if before else 0, "text": f"A Year Earlier: {fmt(before)}",
                        "x": round(label_w + wb + (5 if before else 0), 1)},
         })
     return {"w": width, "h": len(rows) * 40 + 4, "label_w": label_w, "rows": out}
@@ -98,7 +98,7 @@ def columns(labels: List[str], series: List[Series], data: List[Sequence[float]]
             "notes": notes, "totals": totals, "ylabel": ylabel, "yt_y": round(top_pad + area_h / 2, 1)}
 
 
-def donut(items: Sequence[tuple], unit: str = "", width: int = HALF, centre: str = "", sub: str = "total") -> dict:
+def donut(items: Sequence[tuple], unit: str = "", width: int = HALF, centre: str = "", sub: str = "Total") -> dict:
     """items = [(name, value, css)]: shares as a ring with the total in the middle and a legend with values."""
     items = [i for i in items if i[1] > 0]
     total = sum(i[1] for i in items)

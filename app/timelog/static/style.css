@@ -62,7 +62,7 @@
   --shadow: 0 1px 2px rgba(44, 62, 80, .05), 0 10px 28px rgba(44, 62, 80, .08);
   --shadow-lg: 0 6px 20px rgba(0, 0, 0, .25);
   --ease: cubic-bezier(.2, 0, 0, 1);
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: var(--font-sans);
   --font-code: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
   --font-mono: var(--font-sans);   /* figures, dates and times use the same family as the text (tabular digits) */
@@ -757,3 +757,24 @@ pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
 .report-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .9rem; align-items: end; margin: 0; }
 .report-filters label { display: block; margin: 0; min-width: 0; }
 .report-filters select { width: 100%; margin-top: .3rem; }
+
+/* Bundled interface fonts (Admin > Settings > Font); files are served from /static/fonts, licences in NOTICE.txt */
+@font-face { font-family: "Inter"; src: url("/static/fonts/inter-var.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url("/static/fonts/source-sans-3-var.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "Open Sans"; src: url("/static/fonts/open-sans-var.woff2") format("woff2"); font-weight: 300 800; font-display: swap; }
+html[data-font="inter"] { --font-sans: "Inter", system-ui, "Segoe UI", Arial, sans-serif; }
+html[data-font="source-sans"] { --font-sans: "Source Sans 3", system-ui, "Segoe UI", Arial, sans-serif; font-size: 16px; }
+html[data-font="open-sans"] { --font-sans: "Open Sans", system-ui, "Segoe UI", Arial, sans-serif; font-size: 14.5px; }
+.fs-system { font-family: "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.fs-inter { font-family: "Inter", sans-serif; }
+.fs-source-sans { font-family: "Source Sans 3", sans-serif; }
+.fs-open-sans { font-family: "Open Sans", sans-serif; }
+.font-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .8rem; margin-bottom: 1rem; }
+.font-option { position: relative; display: block; cursor: pointer; }
+.font-option input { position: absolute; top: .9rem; right: .9rem; }
+.font-card { display: flex; flex-direction: column; gap: .35rem; padding: .9rem 1rem; border: 1px solid var(--border, #d5dbe2); border-radius: 12px; background: var(--surface-2); font-variant-numeric: tabular-nums; }
+.font-option input:checked + .font-card { border-color: var(--primary-solid); box-shadow: 0 0 0 2px var(--primary-solid); }
+.font-option input:focus-visible + .font-card { outline: 2px solid var(--highlight); outline-offset: 2px; }
+.font-name { font-size: .8rem; color: var(--muted, #667); }
+.font-head { font-size: 1.15rem; font-weight: 650; color: var(--heading); }
+.font-body { font-size: .95rem; }

@@ -6,7 +6,7 @@
 <div class="page-head">
   <div>
     <span class="eyebrow">Overtime</span>
-    <h1>{{ target.full_name if not own else "My overtime" }}</h1>
+    <h1>{{ target.full_name if not own else "My Overtime" }}</h1>
   </div>
   {{ month_nav("/overtime", year, month, extra) }}
 </div>
@@ -20,14 +20,14 @@
 {% if latest_submitted %}<div class="banner banner-info">Your {{ month_label(year, month) }} sheet is awaiting validation: withdraw it below to change this month.</div>{% endif %}
 {% if grid_active %}
 <section class="card">
-  <h2>Log overtime</h2>
+  <h2>Log Overtime</h2>
   {% if next_is_supplement %}<div class="banner banner-info">{{ month_label(year, month) }} is already approved: new entries for this month go to a <strong>supplementary sheet</strong> (late claim) that you then submit.</div>{% endif %}
   <form method="post" action="/overtime/{{ year }}/{{ month }}/save" id="ot-grid" data-step="{{ step }}">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
     <datalist id="ot-times">{% for m in range(0, 1441, step) %}<option value="{{ '%02d:%02d' % (m // 60, m % 60) }}">{% endfor %}</datalist>
     <div class="table-wrap">
     <table class="table ot-grid">
-      <thead><tr><th scope="col">Date</th><th scope="col">From</th><th scope="col">To</th>{% if features.til %}<th scope="col">Comp.</th>{% endif %}<th scope="col">ServiceNow #</th><th scope="col">Description of Intervention</th><th scope="col"><span class="sr-only">Row actions</span></th></tr></thead>
+      <thead><tr><th scope="col">Date</th><th scope="col">From</th><th scope="col">To</th>{% if features.til %}<th scope="col">Comp.</th>{% endif %}<th scope="col">ServiceNow #</th><th scope="col">Description Of Intervention</th><th scope="col"><span class="sr-only">Row actions</span></th></tr></thead>
       <tbody>
       {% for r in grid_rows %}
         {% set i = loop.index %}
@@ -52,7 +52,7 @@
       </tbody>
     </table>
     </div>
-    <div class="actions"><button class="btn btn-primary">Save overtime</button></div>
+    <div class="actions"><button class="btn btn-primary">Save Overtime</button></div>
   </form>
 </section>
 {% endif %}
@@ -61,7 +61,7 @@
 {% set sheet = b.sheet %}
 <section class="card sheet-block status-{{ sheet.status }}">
   <div class="sheet-head">
-    <h2>{{ "Supplementary sheet #" ~ sheet.seq if sheet.seq > 1 else month_label(year, month) }}</h2>
+    <h2>{{ "Supplementary Sheet #" ~ sheet.seq if sheet.seq > 1 else month_label(year, month) }}</h2>
     {{ status_badge(sheet) }}
   </div>
   <div class="meta">{{ sheet_meta(sheet) }}</div>
@@ -71,7 +71,7 @@
   {% if not b.grid %}
   <div class="table-wrap">
   <table class="table animate">
-    <thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">From</th><th scope="col">To</th><th scope="col" class="r">Hours</th><th scope="col" class="r">Night</th>{% if til %}<th scope="col">Comp.</th><th scope="col" class="r">TIL credit</th>{% endif %}<th scope="col">Context</th><th scope="col">ServiceNow #</th><th scope="col">Description</th>{% if b.editable %}<th scope="col"></th>{% endif %}</tr></thead>
+    <thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">From</th><th scope="col">To</th><th scope="col" class="r">Hours</th><th scope="col" class="r">Night</th>{% if til %}<th scope="col">Comp.</th><th scope="col" class="r">TIL Credit</th>{% endif %}<th scope="col">Context</th><th scope="col">ServiceNow #</th><th scope="col">Description</th>{% if b.editable %}<th scope="col"></th>{% endif %}</tr></thead>
     <tbody>
     {% for e in b.entries %}
       <tr>
@@ -105,9 +105,9 @@
   {% endif %}
   {% set t = b.totals %}
   <table class="table breakdown" aria-label="Overtime hours by day type, day and night">
-    <thead><tr><th scope="col">Day type</th><th scope="col" class="r">Day hours</th><th scope="col" class="r">Night hours</th><th scope="col" class="r">Total</th><th scope="col" class="r">Factor day / night</th></tr></thead>
+    <thead><tr><th scope="col">Day Type</th><th scope="col" class="r">Day Hours</th><th scope="col" class="r">Night Hours</th><th scope="col" class="r">Total</th><th scope="col" class="r">Factor Day / Night</th></tr></thead>
     <tbody>
-    {% for code, label in [("W", "Weekday"), ("SAT", "Saturday"), ("SUN", "Sunday"), ("H", "Legal holiday")] %}
+    {% for code, label in [("W", "Weekday"), ("SAT", "Saturday"), ("SUN", "Sunday"), ("H", "Legal Holiday")] %}
       {% set total = t.hours_by_type[code] %}{% set night = t.night_by_type[code] %}
       <tr><th scope="row">{{ label }}</th><td class="r">{{ (total - night)|hours }} h</td><td class="r">{{ night|hours }} h</td><td class="r"><strong>{{ total|hours }} h</strong></td>
         <td class="r muted">&times;{{ factors[code][0] }} / &times;{{ factors[code][1] }}</td></tr>
@@ -137,7 +137,7 @@
   <input type="hidden" name="csrf_token" value="{{ csrf }}">
   <input type="hidden" name="back" value="overtime">
   {{ submit_fields(pending, submit_comment, "ot", has_saved_signature) }}
-  <div class="actions"><button class="btn btn-primary" data-confirm="Submit your declaration (on-call and overtime) to your line manager for validation?">{{ "Sign & submit for validation" if features.signature else "Submit for validation" }}</button></div>
+  <div class="actions"><button class="btn btn-primary" data-confirm="Submit your declaration (on-call and overtime) to your line manager for validation?">{{ "Sign & Submit For Validation" if features.signature else "Submit For Validation" }}</button></div>
 </form>
 {% endif %}
 {% endblock %}

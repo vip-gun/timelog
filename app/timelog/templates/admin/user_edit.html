@@ -3,7 +3,7 @@
 {% block content %}
 {% include "admin/_nav.html" %}
 {% set u = edit_user %}
-<h1>{{ "Edit " ~ u.username if u else "New local user" }}</h1>
+<h1>{{ "Edit " ~ u.username if u else "New Local User" }}</h1>
 <form method="post" action="/admin/users/save" class="card">
   <input type="hidden" name="csrf_token" value="{{ csrf }}">
   {% if u %}<input type="hidden" name="user_id" value="{{ u.id }}">{% endif %}
@@ -11,30 +11,30 @@
     <tbody>
       <tr class="group"><th scope="colgroup" colspan="3">Identity</th></tr>
       <tr><th scope="row"><label for="f-username">Username</label></th><td><input id="f-username" name="username" value="{{ u.username if u else '' }}" {% if u %}disabled{% else %}required{% endif %}></td><td class="help"></td></tr>
-      <tr><th scope="row"><label for="f-first">First name</label></th><td><input id="f-first" name="first_name" value="{{ u.first_name if u else '' }}"></td><td class="help"></td></tr>
-      <tr><th scope="row"><label for="f-last">Last name</label></th><td><input id="f-last" name="last_name" value="{{ u.last_name if u else '' }}"></td><td class="help"></td></tr>
-      <tr><th scope="row"><label for="f-display">Display name</label></th><td><input id="f-display" name="display_name" value="{{ u.display_name if u else '' }}"></td><td class="help"></td></tr>
+      <tr><th scope="row"><label for="f-first">First Name</label></th><td><input id="f-first" name="first_name" value="{{ u.first_name if u else '' }}"></td><td class="help"></td></tr>
+      <tr><th scope="row"><label for="f-last">Last Name</label></th><td><input id="f-last" name="last_name" value="{{ u.last_name if u else '' }}"></td><td class="help"></td></tr>
+      <tr><th scope="row"><label for="f-display">Display Name</label></th><td><input id="f-display" name="display_name" value="{{ u.display_name if u else '' }}"></td><td class="help"></td></tr>
       <tr><th scope="row"><label for="f-email">E-mail</label></th><td><input id="f-email" type="email" name="email" value="{{ u.email if u else '' }}"></td><td class="help"></td></tr>
       {% if not u or u.auth_source == "local" %}
-      <tr><th scope="row"><label for="f-password">{{ "New password" if u else "Password" }}</label></th><td><input id="f-password" type="password" name="password" autocomplete="new-password" minlength="10" {% if not u %}required{% endif %}></td><td class="help"></td></tr>
+      <tr><th scope="row"><label for="f-password">{{ "New Password" if u else "Password" }}</label></th><td><input id="f-password" type="password" name="password" autocomplete="new-password" minlength="10" {% if not u %}required{% endif %}></td><td class="help"></td></tr>
       {% endif %}
 
       <tr class="group"><th scope="colgroup" colspan="3">Organisation</th></tr>
       <tr><th scope="row"><label for="f-team">Team</label></th><td><input id="f-team" name="team" value="{{ u.team if u else '' }}" list="team-list" autocomplete="off" placeholder="Pick a team or type a new one"><datalist id="team-list">{% for t in teams %}<option value="{{ t }}">{% endfor %}</datalist></td>
         <td class="help"><label class="check"><input type="checkbox" name="team_locked" value="1" {% if u and u.team_locked %}checked{% endif %}> Lock (LDAP sync keeps it)</label></td></tr>
-      <tr><th scope="row"><label for="f-manager">Line manager</label></th><td>
+      <tr><th scope="row"><label for="f-manager">Line Manager</label></th><td>
         <select id="f-manager" name="manager_id">
-          <option value="">— none —</option>
+          <option value="">— None —</option>
           {% for m in managers %}<option value="{{ m.id }}" {% if u and u.manager_id == m.id %}selected{% endif %}>{{ m.full_name }} ({{ m.username }})</option>{% endfor %}
         </select></td>
         <td class="help"><label class="check"><input type="checkbox" name="manager_locked" value="1" {% if u and u.manager_locked %}checked{% endif %}> Lock (LDAP sync keeps it)</label></td></tr>
       <tr><th scope="row"><label for="f-grade">Grade</label></th><td>
         <select id="f-grade" name="grade_id">
-          <option value="">default grade</option>
+          <option value="">Default Grade</option>
           {% for g in grades %}<option value="{{ g.id }}" {% if u and u.grade_id == g.id %}selected{% endif %}>{{ g.code }} – {{ g.name }}</option>{% endfor %}
         </select></td><td class="help"></td></tr>
 
-      <tr class="group"><th scope="colgroup" colspan="3">Roles &amp; access</th></tr>
+      <tr class="group"><th scope="colgroup" colspan="3">Roles &amp; Access</th></tr>
       <tr><th scope="row"><label for="f-expert">Expert</label></th><td><input id="f-expert" type="checkbox" name="is_expert" value="1" {% if u and u.is_expert %}checked{% endif %}></td><td class="help"></td></tr>
       <tr><th scope="row"><label for="f-proc">IT Procurement</label></th><td><input id="f-proc" type="checkbox" name="is_procurement" value="1" {% if u and u.is_procurement %}checked{% endif %}></td><td class="help"></td></tr>
       <tr><th scope="row"><label for="f-mgmt">Management</label></th><td><input id="f-mgmt" type="checkbox" name="is_management" value="1" {% if u and u.is_management %}checked{% endif %}></td><td class="help"></td></tr>
@@ -51,7 +51,7 @@
 </form>
 {% if u and u.id != user.id %}
 <div class="card">
-  <h2>Archive or delete</h2>
+  <h2>Archive Or Delete</h2>
   <table class="table form-table">
     <tbody>
       <tr>
@@ -59,7 +59,7 @@
         <td class="help"></td>
         <td>
           {% if u.is_archived %}
-          <form method="post" action="/admin/users/{{ u.id }}/unarchive"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-primary">Restore user</button></form>
+          <form method="post" action="/admin/users/{{ u.id }}/unarchive"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-primary">Restore User</button></form>
           {% else %}
           <form method="post" action="/admin/users/{{ u.id }}/archive" data-confirm="Archive {{ u.username }}? Sign-in is disabled; records are kept."><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-ghost">Archive</button></form>
           {% endif %}

@@ -146,7 +146,7 @@ def test_prepare_ldap_users_before_first_login(browser, db, users, ldap, monkeyp
     assert db.query(User).filter_by(username="manager").one().auth_source == "local"   # existing user untouched
     assert db.query(User).filter_by(username="boss").count() == 0              # explicit manager: the directory one is not pulled in
     assert db.query(AuditLog).filter_by(action="user_preprovision").count() == 1
-    assert "Not signed in yet" in admin.get("/admin/users").text
+    assert "Not Signed In Yet" in admin.get("/admin/users").text
 
     # first sign-in: same record, completed from the directory, prepared team and manager kept
     p = authenticate(ldap, "alice", "good")

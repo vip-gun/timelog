@@ -4,15 +4,15 @@
 {% include "admin/_nav.html" %}
 <div class="row-between">
   <h1>Teams</h1>
-  <div class="actions"><a class="btn btn-ghost" href="/admin/users">Users &amp; bulk edit</a></div>
+  <div class="actions"><a class="btn btn-ghost" href="/admin/users">Users &amp; Bulk Edit</a></div>
 </div>
 <div class="table-wrap">
 <table class="table animate">
-  <thead><tr><th scope="col">Team</th><th scope="col">Members</th><th scope="col">Experts</th><th scope="col">Line managers</th><th scope="col">Rename / on-call</th></tr></thead>
+  <thead><tr><th scope="col">Team</th><th scope="col">Members</th><th scope="col">Experts</th><th scope="col">Line Managers</th><th scope="col">Rename / On-call</th></tr></thead>
   <tbody>
   {% for t in teams %}
     <tr>
-      <td><a href="/admin/users?team={{ t.name|urlencode }}">{{ t.name }}</a>{% if not t.oncall %} <span class="tag">Overtime only</span>{% endif %}</td>
+      <td><a href="/admin/users?team={{ t.name|urlencode }}">{{ t.name }}</a>{% if not t.oncall %} <span class="tag">Overtime Only</span>{% endif %}</td>
       <td>{{ t.members }}</td>
       <td>{{ t.experts }}</td>
       <td>{{ t.managers|join(", ") if t.managers else "—" }}</td>
@@ -21,7 +21,7 @@
         <form method="post" action="/admin/teams/save" class="row-form">
           <input type="hidden" name="csrf_token" value="{{ csrf }}">
           <input type="hidden" name="name" value="{{ t.name }}">
-          <label class="sr-only" for="{{ p }}name">Team name</label><input id="{{ p }}name" name="new_name" value="{{ t.name }}" required>
+          <label class="sr-only" for="{{ p }}name">Team Name</label><input id="{{ p }}name" name="new_name" value="{{ t.name }}" required>
           <label class="check"><input type="checkbox" name="oncall" value="1" {% if t.oncall %}checked{% endif %}> on-call</label>
           <button class="btn btn-ghost btn-sm">Save</button>
         </form>
@@ -44,9 +44,9 @@
 </div>
 <form method="post" action="/admin/teams/create" class="card row-form">
   <input type="hidden" name="csrf_token" value="{{ csrf }}">
-  <h2>New team</h2>
-  <label class="sr-only" for="new-team">Team name</label><input id="new-team" name="name" placeholder="Team name" required>
+  <h2>New Team</h2>
+  <label class="sr-only" for="new-team">Team Name</label><input id="new-team" name="name" placeholder="Team name" required>
   <label class="check"><input type="checkbox" name="oncall" value="1" checked> declares on-call</label>
-  <button class="btn btn-primary">Create team</button>
+  <button class="btn btn-primary">Create Team</button>
 </form>
 {% endblock %}

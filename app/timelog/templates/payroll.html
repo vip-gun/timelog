@@ -3,7 +3,7 @@
 {% block title %}Payroll{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><span class="eyebrow">IT Procurement</span><h1>Payroll reports</h1></div>
+  <div><span class="eyebrow">IT Procurement</span><h1>Payroll Reports</h1></div>
   <div class="month-nav">
     <a class="btn btn-ghost btn-icon" href="/payroll?year={{ prev[0] }}&month={{ prev[1] }}" aria-label="Previous payroll month">&larr;</a>
     <span class="current">{{ month_label(year, month) }}</span>
@@ -17,8 +17,8 @@
 
 <section class="card">
   <div class="sheet-head">
-    <h2>{{ month_label(year, month) }} payroll</h2>
-    {% if run %}<span class="badge badge-approved">sent to Finance</span>{% else %}<span class="badge badge-submitted">open</span>{% endif %}
+    <h2>{{ month_label(year, month) }} Payroll</h2>
+    {% if run %}<span class="badge badge-approved">Sent To Finance</span>{% else %}<span class="badge badge-submitted">Open</span>{% endif %}
   </div>
   {% if run %}
   <p>Sent to Finance by <strong>{{ run.sent_by.full_name }}</strong> on <strong>{{ run.sent_at|datetime }}</strong>:
@@ -27,19 +27,19 @@
   {% else %}
   {% endif %}
   <div class="stats">
-    <div class="stat"><span class="label">On-call sheets</span><span class="value">{{ counts.oncall }}</span></div>
-    <div class="stat"><span class="label">Overtime sheets</span><span class="value">{{ counts.overtime }}</span></div>
+    <div class="stat"><span class="label">On-call Sheets</span><span class="value">{{ counts.oncall }}</span></div>
+    <div class="stat"><span class="label">Overtime Sheets</span><span class="value">{{ counts.overtime }}</span></div>
     <div class="stat"><span class="label">Employees</span><span class="value">{{ counts.employees }}</span></div>
-    <div class="stat"><span class="label">Late (earlier months)</span><span class="value">{{ late|length }}</span></div>
+    <div class="stat"><span class="label">Late (Earlier Months)</span><span class="value">{{ late|length }}</span></div>
   </div>
 </section>
 
 <section class="card">
-  <h2>1. Download the reports</h2>
+  <h2>1. Download The Reports</h2>
   <div class="actions-row">
-    <a class="btn btn-primary" href="/payroll/export/oncall?year={{ year }}&month={{ month }}">⤓ On-call report (.xlsx)</a>
-    <a class="btn btn-primary" href="/payroll/export/overtime?year={{ year }}&month={{ month }}">⤓ Overtime report (.xlsx)</a>
-    <a class="btn btn-ghost" href="/payroll/export/control?year={{ year }}&month={{ month }}">⤓ Detailed control export (.xlsx)</a>
+    <a class="btn btn-primary" href="/payroll/export/oncall?year={{ year }}&month={{ month }}">⤓ On-call Report (.xlsx)</a>
+    <a class="btn btn-primary" href="/payroll/export/overtime?year={{ year }}&month={{ month }}">⤓ Overtime Report (.xlsx)</a>
+    <a class="btn btn-ghost" href="/payroll/export/control?year={{ year }}&month={{ month }}">⤓ Detailed Control Export (.xlsx)</a>
   </div>
   <ul class="checklist">
     {% for kind, label in [("oncall", "On-call report"), ("overtime", "Overtime report")] %}
@@ -52,29 +52,29 @@
 
 {% if not run %}
 <section class="card">
-  <h2>2. Record that the reports were sent</h2>
+  <h2>2. Record That The Reports Were Sent</h2>
   <form method="post" action="/payroll/{{ year }}/{{ month }}/sent" data-confirm="Record that the {{ month_label(year, month) }} on-call and overtime reports were sent to Finance? The period will be closed.">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
     <label class="check" for="sent-confirm"><input type="checkbox" id="sent-confirm" name="confirm" value="1"> I sent the on-call and overtime reports of {{ month_label(year, month) }} to Finance</label>
-    <label for="sent-note">Reference or comment <span class="muted">(optional, for example the e-mail subject)</span>
+    <label for="sent-note">Reference Or Comment <span class="muted">(optional, for example the e-mail subject)</span>
       <input id="sent-note" name="note" maxlength="500"></label>
-    <div class="actions"><button class="btn btn-primary" {% if not can_send %}disabled{% endif %}>Record as sent to Finance</button></div>
+    <div class="actions"><button class="btn btn-primary" {% if not can_send %}disabled{% endif %}>Record As Sent To Finance</button></div>
     {% if not can_send %}<p class="help">{% if not (counts.oncall or counts.overtime) %}Nothing is approved for this period yet.{% else %}Download both reports first (and again if the data changed).{% endif %}</p>{% endif %}
   </form>
 </section>
 {% endif %}
 
 <section class="card">
-  <h2>Included in {{ month_label(year, month) }}</h2>
+  <h2>Included In {{ month_label(year, month) }}</h2>
   {% if regular or late %}
   <div class="table-wrap"><table class="table">
-    <thead><tr><th scope="col">Employee</th><th scope="col">Type</th><th scope="col">Work month</th><th scope="col">Content</th><th scope="col">Approved</th><th scope="col">Sent</th></tr></thead>
+    <thead><tr><th scope="col">Employee</th><th scope="col">Type</th><th scope="col">Work Month</th><th scope="col">Content</th><th scope="col">Approved</th><th scope="col">Sent</th></tr></thead>
     <tbody>
     {% for sh in late + regular %}
       <tr class="{{ 'conflict-row' if sh.is_late }}">
         <td><strong>{{ sh.user.full_name }}</strong></td>
-        <td>{{ "On-call" if sh.kind == "oncall" else "Overtime" }}{% if sh.seq > 1 %} <span class="tag">supplementary</span>{% endif %}</td>
-        <td>{{ month_label(sh.year, sh.month) }}{% if sh.is_late %} <span class="tag tag-late">late</span>{% endif %}</td>
+        <td>{{ "On-call" if sh.kind == "oncall" else "Overtime" }}{% if sh.seq > 1 %} <span class="tag">Supplementary</span>{% endif %}</td>
+        <td>{{ month_label(sh.year, sh.month) }}{% if sh.is_late %} <span class="tag tag-late">Late</span>{% endif %}</td>
         <td>{{ summary(sh) }}</td>
         <td class="small">{{ sh.decided_at|datetime }}</td>
         <td class="small">{% if sh.sent_at %}{{ sh.sent_at|date }}{% else %}-{% endif %}</td>
@@ -87,9 +87,9 @@
 
 {% if waiting and not run %}
 <section class="card">
-  <h2>Still waiting for approval</h2>
+  <h2>Still Waiting For Approval</h2>
   <div class="table-wrap"><table class="table">
-    <thead><tr><th scope="col">Employee</th><th scope="col">Type</th><th scope="col">Work month</th><th scope="col">Line manager</th><th scope="col">Submitted</th></tr></thead>
+    <thead><tr><th scope="col">Employee</th><th scope="col">Type</th><th scope="col">Work Month</th><th scope="col">Line Manager</th><th scope="col">Submitted</th></tr></thead>
     <tbody>
     {% for sh in waiting %}<tr><td>{{ sh.user.full_name }}</td><td>{{ "On-call" if sh.kind == "oncall" else "Overtime" }}</td><td>{{ month_label(sh.year, sh.month) }}</td><td>{{ sh.user.manager.full_name if sh.user.manager else "-" }}</td><td class="small">{{ sh.submitted_at|datetime }}</td></tr>{% endfor %}
     </tbody>

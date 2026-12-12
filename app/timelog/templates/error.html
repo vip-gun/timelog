@@ -3,8 +3,8 @@
 {% block content %}
 <section class="card empty">
   <span class="eyebrow">Error {{ status }}</span>
-  <h1>{% if status == 404 %}Page not found{% elif status == 403 %}Forbidden{% else %}Something went wrong{% endif %}</h1>
+  <h1>{% if status == 404 %}Page Not Found{% elif status == 403 %}Forbidden{% else %}Something Went Wrong{% endif %}</h1>
   <p class="muted">{{ detail }}</p>
-  <p><a class="btn btn-primary" href="/">Back to dashboard</a></p>
+  <p><a class="btn btn-primary" href="/">Back To Dashboard</a></p>
 </section>
 {% endblock %}

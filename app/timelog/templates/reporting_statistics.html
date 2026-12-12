@@ -3,7 +3,7 @@
 {% from "_macros.html" import empty_state %}
 {% block report %}
 <p class="muted">{{ cur.label }}, compared with {{ prev.label }}.</p>
-<div class="stats vivid">
+<div class="stats vivid{{ " three" if tiles|length == 3 }}">
   {% for t in tiles %}
   <div class="stat"><span class="label">{{ t.title }}</span><span class="value">{{ num(t.total) }}{% if t.unit %}<span class="unit">{{ t.unit }}</span>{% endif %}</span><span class="small">{{ delta(change(t.total, t.before)) }} <span class="muted">was {{ num(t.before) }}</span></span></div>
   {% endfor %}

@@ -16,7 +16,7 @@ def _grid(rows):
 
 def test_grid_page_has_one_row_per_day_and_new_labels(browser, users):
     page = browser("alice").get("/overtime/2026/8").text
-    assert page.count('name="date"') == 31 and "ServiceNow #" in page and "Description of Intervention" in page
+    assert page.count('name="date"') == 31 and "ServiceNow #" in page and "Description Of Intervention" in page
     assert "Incident #" not in page and "pre-approved" not in page.lower()
 
 

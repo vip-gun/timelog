@@ -30,7 +30,7 @@ def test_team_oncall_switch_hides_oncall_for_members(browser, db, users):
     r = alice.post("/oncall/2026/8", {"oc_2026-08-10": "1"})
     assert r.status_code == 303 and r.headers["location"] == "/"
     guide = alice.get("/guide").text
-    assert "does overtime only" in guide and "Declaring on-call" not in guide and "Declaring overtime" in guide
+    assert "does overtime only" in guide and "Declaring On-call" not in guide and "Declaring Overtime" in guide
     # overtime still works
     assert alice.get("/overtime/2026/8").status_code == 200
 

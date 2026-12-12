@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from .. import backup as backups
 from ..access import subordinate_ids
 from ..app_settings import (
+    ui_font,
     LDAP_FIELDS, LDAP_PREFIX, cutoff_schedule, oncall_week, SECRET_FIELDS, clear_ldap_settings, effective_settings, get_flag, get_setting, ldap_overrides,
     save_ldap_settings, secret_status, set_setting,
 )
@@ -26,7 +27,7 @@ from ..maintenance import MAX_MESSAGE
 from .. import history_import as history
 from ..ics_import import MAX_BYTES, IcsError, parse_ics
 from .. import teams as team_utils
-from ..models import APPROVED, DAY_TYPES, SETTING_MAINTENANCE_ENABLED, SETTING_MAINTENANCE_MESSAGE, SETTING_ONCALL_HANDOVER, SETTING_ONCALL_WEEK_START, SETTING_PAYROLL_CUTOFF, SETTING_SHOW_AMOUNTS, SETTING_SIGNATURE_REQUIRED, SETTING_TIL_ENABLED, AppSetting, AuditLog, Grade, Holiday, Notification, OnCallDay, OvertimeEntry, OvertimeRule, PayrollRun, PayrollRunItem, SavedSignature, Sheet, Signature, Team, User, utcnow
+from ..models import APPROVED, DAY_TYPES, FONTS, SETTING_UI_FONT, SETTING_MAINTENANCE_ENABLED, SETTING_MAINTENANCE_MESSAGE, SETTING_ONCALL_HANDOVER, SETTING_ONCALL_WEEK_START, SETTING_PAYROLL_CUTOFF, SETTING_SHOW_AMOUNTS, SETTING_SIGNATURE_REQUIRED, SETTING_TIL_ENABLED, AppSetting, AuditLog, Grade, Holiday, Notification, OnCallDay, OvertimeEntry, OvertimeRule, PayrollRun, PayrollRunItem, SavedSignature, Sheet, Signature, Team, User, utcnow
 from ..security import admin_user, check_password_policy, flash, hash_password, verify_csrf
 from ..web import redirect, render
 from ..workflow import audit
@@ -846,6 +847,7 @@ def _settings_ctx(db: Session, **extra) -> dict:
         "maintenance_enabled": get_flag(db, SETTING_MAINTENANCE_ENABLED),
         "maintenance_message": get_setting(db, SETTING_MAINTENANCE_MESSAGE),
         "til_enabled": get_flag(db, SETTING_TIL_ENABLED),
+        "ui_font": ui_font(db), "fonts": FONTS,
         "signature_required": get_flag(db, SETTING_SIGNATURE_REQUIRED),
         "week_start": oncall_week(db, base)[0], "handover": oncall_week(db, base)[1],
         "weekdays": backups.WEEKDAYS,
@@ -946,6 +948,18 @@ def save_maintenance(request: Request, enabled: Optional[str] = Form(None), mess
     db.commit()
     flash(request, "Maintenance mode is on: only administrators can make changes." if enabled
           else "Maintenance mode is off.", "success")
+    return redirect("/admin/settings")
+
+
+@router.post("/settings/font", dependencies=[Depends(verify_csrf)])
+def save_font(request: Request, font: str = Form(""), me: User = Depends(admin_user), db: Session = Depends(get_db)):
+    if font not in FONTS:
+        flash(request, "Unknown font.", "error")
+        return redirect("/admin/settings")
+    set_setting(db, SETTING_UI_FONT, font)
+    audit(db, me, "font_update", "settings", None, font=font)
+    db.commit()
+    flash(request, f"Font set to {FONTS[font]}.", "success")
     return redirect("/admin/settings")
 
 

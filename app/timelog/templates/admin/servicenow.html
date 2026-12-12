@@ -3,26 +3,26 @@
 {% block title %}ServiceNow data{% endblock %}
 {% block content %}
 {% include "admin/_nav.html" %}
-<div class="page-head"><div><span class="eyebrow">Administration</span><h1>ServiceNow data</h1></div></div>
+<div class="page-head"><div><span class="eyebrow">Administration</span><h1>ServiceNow Data</h1></div></div>
 
 {% if unmatched %}<div class="banner banner-error" role="note"><strong>{{ unmatched|length }} name(s) match no user and are left out of Reporting:</strong> {{ unmatched[:30]|join(", ") }}{% if unmatched|length > 30 %}…{% endif %}</div>{% endif %}
 
 <section class="card">
-  <h2>Import change exports</h2>
+  <h2>Import Change Exports</h2>
   <form method="post" action="/admin/servicenow" enctype="multipart/form-data" class="form-grid">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
-    <div class="span-2"><label for="sn-files">Export files (.xlsx or .csv): Short description, Assigned to, Planned start date, Planned end date; optional Number, Description</label><input id="sn-files" type="file" name="files" accept=".xlsx,.csv" multiple required></div>
-    <div class="span-2"><label for="sn-name">Dataset name (optional, single file)</label><input id="sn-name" name="name" maxlength="128"></div>
+    <div class="span-2"><label for="sn-files">Export Files (.xlsx Or .csv): Short Description, Assigned To, Planned Start Date, Planned End Date; Optional Number, Description</label><input id="sn-files" type="file" name="files" accept=".xlsx,.csv" multiple required></div>
+    <div class="span-2"><label for="sn-name">Dataset Name (Optional, Single File)</label><input id="sn-name" name="name" maxlength="128"></div>
     <div><button class="btn btn-primary">Import</button></div>
   </form>
 </section>
 
 <section class="card">
-  <h2>Business hours</h2>
+  <h2>Business Hours</h2>
   <form method="post" action="/admin/servicenow/hours" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
-    <label for="sn-bs">Business day starts (h)</label><input id="sn-bs" type="number" name="biz_start" min="0" max="23" value="{{ biz_start }}" required>
-    <label for="sn-be">ends (h)</label><input id="sn-be" type="number" name="biz_end" min="1" max="24" value="{{ biz_end }}" required>
+    <label for="sn-bs">Business Day Starts (H)</label><input id="sn-bs" type="number" name="biz_start" min="0" max="23" value="{{ biz_start }}" required>
+    <label for="sn-be">Ends (H)</label><input id="sn-be" type="number" name="biz_end" min="1" max="24" value="{{ biz_end }}" required>
     <button class="btn btn-ghost">Save</button>
   </form>
 </section>

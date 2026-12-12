@@ -3,7 +3,7 @@
 {%- endmacro %}
 
 {% macro status_badge(sheet) -%}
-  {% if sheet %}<span class="badge badge-{{ sheet.status }}">{{ sheet.status }}</span>{% else %}<span class="badge badge-none">not started</span>{% endif %}
+  {% if sheet %}<span class="badge badge-{{ sheet.status }}">{{ sheet.status|titlecase }}</span>{% else %}<span class="badge badge-none">Not Started</span>{% endif %}
 {%- endmacro %}
 
 {% macro month_nav(base, year, month, extra="") -%}
@@ -12,7 +12,7 @@
     <a class="btn btn-ghost btn-icon" href="{{ base }}/{{ p[0] }}/{{ p[1] }}{{ extra }}" aria-label="Previous month" title="{{ month_label(p[0], p[1]) }}">&larr;</a>
     <span class="current">{{ month_label(year, month) }}</span>
     <a class="btn btn-ghost btn-icon" href="{{ base }}/{{ n[0] }}/{{ n[1] }}{{ extra }}" aria-label="Next month" title="{{ month_label(n[0], n[1]) }}">&rarr;</a>
-    {% if (year, month) != (today.year, today.month) %}<a class="btn btn-ghost btn-sm" href="{{ base }}/{{ today.year }}/{{ today.month }}{{ extra }}" title="{{ month_label(today.year, today.month) }}">Go to Current Month</a>{% endif %}
+    {% if (year, month) != (today.year, today.month) %}<a class="btn btn-ghost btn-sm" href="{{ base }}/{{ today.year }}/{{ today.month }}{{ extra }}" title="{{ month_label(today.year, today.month) }}">Go To Current Month</a>{% endif %}
   </div>
 {%- endmacro %}
 
@@ -26,8 +26,8 @@
 {% macro sheet_meta(sheet) -%}
   {% if sheet.submitted_at %}<span>Submitted {{ sheet.submitted_at|datetime }}</span>{% endif %}
   {% if sheet.decided_at %}<span>· {{ sheet.status|capitalize }} by {{ sheet.decided_by.full_name if sheet.decided_by else "?" }} on {{ sheet.decided_at|datetime }}</span>{% endif %}
-  {% if sheet.payroll_year %}<span>· Paid with payroll {{ month_label(sheet.payroll_year, sheet.payroll_month) }}</span>{% if sheet.is_late %} <span class="tag tag-late">Late claim</span>{% endif %}{% endif %}
-  {% if sheet.sent_at %}<span>· <span class="tag tag-ok">Sent to Finance {{ sheet.sent_at|date }}</span></span>{% elif sheet.status == "approved" %}<span>· not yet sent to Finance</span>{% endif %}
+  {% if sheet.payroll_year %}<span>· Paid with payroll {{ month_label(sheet.payroll_year, sheet.payroll_month) }}</span>{% if sheet.is_late %} <span class="tag tag-late">Late Claim</span>{% endif %}{% endif %}
+  {% if sheet.sent_at %}<span>· <span class="tag tag-ok">Sent To Finance {{ sheet.sent_at|date }}</span></span>{% elif sheet.status == "approved" %}<span>· not yet sent to Finance</span>{% endif %}
 {%- endmacro %}
 
 {# Signature pad shown in submission forms when signatures are required (JS: static/app.js).
@@ -42,11 +42,11 @@
   <input type="hidden" name="signature" class="js-signature-data">
   <div class="signature-tools">
     <button type="button" class="btn btn-ghost btn-sm js-signature-clear">Clear</button>
-    <label class="btn btn-ghost btn-sm file-btn" for="{{ prefix }}-sig-file">Upload picture</label>
+    <label class="btn btn-ghost btn-sm file-btn" for="{{ prefix }}-sig-file">Upload Picture</label>
     <input type="file" id="{{ prefix }}-sig-file" class="sr-only js-signature-file" accept="image/png,image/jpeg,image/webp,image/gif">
     {% if has_saved %}
-    <button type="button" class="btn btn-ghost btn-sm js-signature-saved">Use my saved signature</button>
-    <button type="submit" class="btn btn-ghost btn-sm" formaction="/signature/forget" formmethod="post" formnovalidate name="action" value="forget" data-confirm="Delete your saved signature?">Forget it</button>
+    <button type="button" class="btn btn-ghost btn-sm js-signature-saved">Use My Saved Signature</button>
+    <button type="submit" class="btn btn-ghost btn-sm" formaction="/signature/forget" formmethod="post" formnovalidate name="action" value="forget" data-confirm="Delete your saved signature?">Forget It</button>
     {% endif %}
     <span class="muted small">Draw with the mouse, a finger or a pen, or upload a PNG / JPEG picture.</span>
   </div>
@@ -58,12 +58,12 @@
 
 {# Single submission panel: what is sent, comment, signature. `oncall_in_form` is set on the on-call page (its days are saved by the same button). #}
 {% macro submit_fields(pending, comment, prefix, has_saved, oncall_in_form=False) -%}
-<h2>Submit your declaration</h2>
+<h2>Submit Your Declaration</h2>
 <ul class="submit-summary">
   {% if oncall_in_form %}<li><span class="tag tag-oncall">On-call</span> the days ticked above</li>{% endif %}
   {% for p in pending if not (oncall_in_form and p.kind == 'oncall') %}<li><span class="tag{{ ' tag-oncall' if p.kind == 'oncall' }}">{{ p.label }}</span> {{ p.detail }}</li>{% endfor %}
 </ul>
-<label>Comment for your manager <span class="muted">(optional)</span>
+<label>Comment For Your Manager <span class="muted">(optional)</span>
   <textarea name="employee_comment" rows="2" maxlength="2000">{{ comment }}</textarea>
 </label>
 {% if features.signature %}{{ signature_pad(prefix, has_saved) }}{% endif %}
@@ -78,8 +78,8 @@
   <div>
     <strong>Signed by {{ sig.user.full_name }}</strong> <span class="muted small">on {{ sig.signed_at|datetime }}</span><br>
     <span class="muted small">"{{ sig.statement }}"</span><br>
-    {% if verify_signature(sheet) %}<span class="tag tag-ok" title="SHA-256 {{ sig.content_digest }}">✓ content unchanged since signature</span>
-    {% else %}<span class="tag tag-late" title="SHA-256 at signature {{ sig.content_digest }}">⚠ content changed after signature</span>{% endif %}
+    {% if verify_signature(sheet) %}<span class="tag tag-ok" title="SHA-256 {{ sig.content_digest }}">✓ Content Unchanged Since Signature</span>
+    {% else %}<span class="tag tag-late" title="SHA-256 at signature {{ sig.content_digest }}">⚠ Content Changed After Signature</span>{% endif %}
   </div>
 </div>
 {% endif %}
@@ -93,7 +93,7 @@
   {% if can_withdraw %}
   <form method="post" action="/sheets/{{ sheet.id }}/withdraw" class="actions" data-confirm="Withdraw this submission? It becomes a draft again.">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
-    <button class="btn btn-ghost btn-sm">Withdraw submission</button>
+    <button class="btn btn-ghost btn-sm">Withdraw Submission</button>
   </form>
   {% endif %}
   {% if can_decide %}
@@ -110,11 +110,11 @@
   {% endif %}
   {% if can_reopen %}
   <details class="details-toggle decision">
-    <summary>Reopen (administrator)</summary>
+    <summary>Reopen (Administrator)</summary>
     <form method="post" action="/sheets/{{ sheet.id }}/reopen" data-confirm="Reopen this approved sheet? It will need to be submitted and approved again.">
       <input type="hidden" name="csrf_token" value="{{ csrf }}">
       <label>Reason <input name="reason" required maxlength="500"></label>
-      <div class="actions"><button class="btn btn-ghost">Reopen as draft</button></div>
+      <div class="actions"><button class="btn btn-ghost">Reopen As Draft</button></div>
     </form>
   </details>
   {% endif %}

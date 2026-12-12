@@ -5,15 +5,15 @@
 {% set extra = "" if own else "?user_id=" ~ target.id %}
 <div class="page-head">
   <div>
-    <span class="eyebrow">On-call duty</span>
-    <h1>{{ target.full_name if not own else "My on-call" }}{% if is_expert %} <span class="tag">Expert</span>{% endif %}</h1>
+    <span class="eyebrow">On-call Duty</span>
+    <h1>{{ target.full_name if not own else "My On-call" }}{% if is_expert %} <span class="tag">Expert</span>{% endif %}</h1>
   </div>
   {{ month_nav("/oncall", year, month, extra) }}
 </div>
 
 <div class="stats stagger">
   <div class="stat accent"><span class="label">Status</span><span class="value">{{ status_badge(sheet) }}</span></div>
-  <div class="stat"><span class="label">On-call days</span><span class="value js-days-stat">{{ rows|selectattr("row")|list|length }}</span></div>
+  <div class="stat"><span class="label">On-call Days</span><span class="value js-days-stat">{{ rows|selectattr("row")|list|length }}</span></div>
   {% if show_amounts %}
   <div class="stat"><span class="label">Stipend</span><span class="value"><span data-count="{{ total }}" data-decimals="2">{{ total|money }}</span><span class="unit">{{ settings.currency }}</span></span></div>
   {% else %}
@@ -52,7 +52,7 @@
 {% set rates = {"W": grade.rate_weekday|float, "SAT": grade.rate_saturday|float, "SUN": grade.rate_sunday|float, "H": grade.rate_holiday|float} if show_amounts else none %}
 <table class="table grid animate" id="oncall-grid" data-expert="{{ '1' if is_expert else '0' }}" data-rates='{{ rates|tojson if rates else "" }}'>
   <thead>
-    <tr><th scope="col">Rotation week</th><th scope="col">Date</th><th scope="col">Type</th><th scope="col" class="c">On-call</th><th scope="col" class="c">Intervention</th>{% if is_expert %}<th scope="col">Incident #</th><th scope="col" class="col-comment">Comment</th>{% endif %}{% if show_amounts %}<th scope="col" class="r">Amount</th>{% endif %}</tr>
+    <tr><th scope="col">Rotation Week</th><th scope="col">Date</th><th scope="col">Type</th><th scope="col" class="c">On-call</th><th scope="col" class="c">Intervention</th>{% if is_expert %}<th scope="col">Incident #</th><th scope="col" class="col-comment">Comment</th>{% endif %}{% if show_amounts %}<th scope="col" class="r">Amount</th>{% endif %}</tr>
   </thead>
   <tbody>
   {% for r in rows %}
@@ -68,15 +68,15 @@
         {% if w.spill %}<span class="spill" title="These days are booked on the {{ w.spill_dir }} month's sheet">+ {{ w.spill_label }} ({{ w.spill_dir }} month)</span>{% endif %}
       </td>
       {% endif %}
-      <td class="nowrap">{{ r.date|date }} <span class="muted small">{{ r.date.strftime("%a") }}</span>{% if r.conflict %} <span class="tag tag-conflict" title="{{ r.conflict.names|join(', ') }}{{ ' + ' ~ r.conflict.hidden ~ ' outside your team' if r.conflict.hidden }}">⚠ conflict</span>{% endif %}</td>
+      <td class="nowrap">{{ r.date|date }} <span class="muted small">{{ r.date.strftime("%a") }}</span>{% if r.conflict %} <span class="tag tag-conflict" title="{{ r.conflict.names|join(', ') }}{{ ' + ' ~ r.conflict.hidden ~ ' outside your team' if r.conflict.hidden }}">⚠ Conflict</span>{% endif %}</td>
       <td><span class="daytype dt-badge-{{ r.day_type }}">{{ DAY_TYPE_LABELS[r.day_type] }}</span>{% if r.holiday %} <span class="muted small">{{ r.holiday }}</span>{% endif %}</td>
       <td class="c"><input type="checkbox" name="oc_{{ key }}" value="1" class="js-oc" {% if d %}checked{% endif %} {% if not editable %}disabled{% endif %} aria-label="On-call {{ r.date|date }}"></td>
       {% if is_expert %}
       <td class="c"><input type="checkbox" name="iv_{{ key }}" value="1" class="js-iv iv" {% if d and d.intervention %}checked{% endif %} {% if not editable %}disabled{% endif %} aria-label="Intervention {{ r.date|date }}"></td>
-      <td><label class="sr-only" for="in-{{ key }}">Incident number {{ r.date|date }}</label><input id="in-{{ key }}" name="in_{{ key }}" value="{{ d.incident_ref if d else '' }}" maxlength="128" class="w-sm" placeholder="{{ 'INC…' if editable else '' }}" {% if not editable %}disabled{% endif %}></td>
+      <td><label class="sr-only" for="in-{{ key }}">Incident Number {{ r.date|date }}</label><input id="in-{{ key }}" name="in_{{ key }}" value="{{ d.incident_ref if d else '' }}" maxlength="128" class="w-sm" placeholder="{{ 'INC…' if editable else '' }}" {% if not editable %}disabled{% endif %}></td>
       <td class="col-comment"><label class="sr-only" for="cm-{{ key }}">Comment {{ r.date|date }}</label><input id="cm-{{ key }}" name="cm_{{ key }}" value="{{ d.comment if d else '' }}" maxlength="500" {% if not editable %}disabled{% endif %}></td>
       {% else %}
-      <td class="c">{% if r.ot_hours %}<a class="ot-chip" href="/overtime/{{ year }}/{{ month }}{{ extra }}" title="Overtime logged on this on-call day">{{ r.ot_hours|hours }} h</a>{% endif %}</td>
+      <td class="c">{% if r.ot_hours %}<a class="ot-chip" href="/overtime/{{ year }}/{{ month }}{{ extra }}" title="Overtime logged on this on-call day">{{ r.ot_hours|hours }} H</a>{% endif %}</td>
       {% endif %}
       {% if show_amounts %}<td class="r amount-cell js-amount">{% if d %}{{ d.amount|money }}{% endif %}</td>{% endif %}
     </tr>
@@ -98,8 +98,8 @@
 <section class="card submit-panel">
   {{ submit_fields(pending, submit_comment, "oc", has_saved_signature, True) }}
   <div class="actions">
-    <button class="btn btn-ghost" name="action" value="save">Save draft</button>
-    <button class="btn btn-primary" name="action" value="submit" data-confirm="Submit your declaration (on-call and overtime) to your line manager for validation?">{{ "Save, sign & submit" if features.signature else "Save & submit for validation" }}</button>
+    <button class="btn btn-ghost" name="action" value="save">Save Draft</button>
+    <button class="btn btn-primary" name="action" value="submit" data-confirm="Submit your declaration (on-call and overtime) to your line manager for validation?">{{ "Save, Sign & Submit" if features.signature else "Save & Submit For Validation" }}</button>
   </div>
 </section>
 {% endif %}

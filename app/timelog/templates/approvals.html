@@ -3,27 +3,27 @@
 {% block title %}Approvals{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><span class="eyebrow">Line management</span><h1>Approvals</h1></div>
+  <div><span class="eyebrow">Line Management</span><h1>Approvals</h1></div>
 </div>
 <div class="stats stagger">
-  <div class="stat accent"><span class="label">Waiting for me</span><span class="value"><span data-count="{{ pending|length }}">{{ pending|length }}</span></span></div>
-  <div class="stat"><span class="label">Recently decided</span><span class="value"><span data-count="{{ recent|length }}">{{ recent|length }}</span></span></div>
+  <div class="stat accent"><span class="label">Waiting For Me</span><span class="value"><span data-count="{{ pending|length }}">{{ pending|length }}</span></span></div>
+  <div class="stat"><span class="label">Recently Decided</span><span class="value"><span data-count="{{ recent|length }}">{{ recent|length }}</span></span></div>
 </div>
 <section class="card">
-  <h2>Waiting for my validation</h2>
+  <h2>Waiting For My Validation</h2>
   {% if conflicts %}<div class="banner banner-error"><strong>On-call conflict:</strong> some submitted on-call sheets overlap with another employee's on-call days. Two employees cannot be on call at the same time: check them before approving.</div>{% endif %}
   {% if pending %}
   <div class="table-wrap">
   <table class="table animate">
-    <thead><tr><th scope="col">Employee</th><th scope="col">Team</th><th scope="col">Type</th><th scope="col">Work month</th><th scope="col">Content</th><th scope="col">Submitted</th><th scope="col"></th></tr></thead>
+    <thead><tr><th scope="col">Employee</th><th scope="col">Team</th><th scope="col">Type</th><th scope="col">Work Month</th><th scope="col">Content</th><th scope="col">Submitted</th><th scope="col"></th></tr></thead>
     <tbody>
     {% for s, summary, url in pending %}
       <tr class="{{ 'conflict-row' if conflicts.get(s.id) }}">
         <td><strong>{{ s.user.full_name }}</strong></td>
         <td>{{ s.user.team }}</td>
         <td>{{ "On-call" if s.kind == "oncall" else "Overtime" }}</td>
-        <td>{{ month_label(s.year, s.month) }}{% if s.seq > 1 %} <span class="tag tag-late">late claim</span>{% endif %}</td>
-        <td>{{ summary }}{% if conflicts.get(s.id) %} <span class="tag tag-conflict" title="Another employee is also on call on: {% for d in conflicts[s.id] %}{{ d|date }}{{ ", " if not loop.last }}{% endfor %}">⚠ {{ conflicts[s.id]|length }} day(s) in conflict</span>{% endif %}</td>
+        <td>{{ month_label(s.year, s.month) }}{% if s.seq > 1 %} <span class="tag tag-late">Late Claim</span>{% endif %}</td>
+        <td>{{ summary }}{% if conflicts.get(s.id) %} <span class="tag tag-conflict" title="Another employee is also on call on: {% for d in conflicts[s.id] %}{{ d|date }}{{ ", " if not loop.last }}{% endfor %}">⚠ {{ conflicts[s.id]|length }} Day(s) In Conflict</span>{% endif %}</td>
         <td class="small">{{ s.submitted_at|datetime }}</td>
         <td class="r"><a class="btn btn-primary btn-sm" href="{{ url }}">Review &rarr;</a></td>
       </tr>
@@ -36,11 +36,11 @@
   {% endif %}
 </section>
 <section class="card">
-  <h2>Recently decided by me</h2>
+  <h2>Recently Decided By Me</h2>
   {% if recent %}
   <div class="table-wrap">
   <table class="table animate">
-    <thead><tr><th scope="col">Employee</th><th scope="col">Type</th><th scope="col">Work month</th><th scope="col">Content</th><th scope="col">Status</th><th scope="col">Payroll</th><th scope="col">Decided</th></tr></thead>
+    <thead><tr><th scope="col">Employee</th><th scope="col">Type</th><th scope="col">Work Month</th><th scope="col">Content</th><th scope="col">Status</th><th scope="col">Payroll</th><th scope="col">Decided</th></tr></thead>
     <tbody>
     {% for s, summary, url in recent %}
       <tr>
@@ -49,7 +49,7 @@
         <td>{{ month_label(s.year, s.month) }}</td>
         <td>{{ summary }}</td>
         <td>{{ status_badge(s) }}</td>
-        <td>{% if s.payroll_year %}{{ month_label(s.payroll_year, s.payroll_month) }}{% if s.is_late %} <span class="tag tag-late">late</span>{% endif %}{% endif %}</td>
+        <td>{% if s.payroll_year %}{{ month_label(s.payroll_year, s.payroll_month) }}{% if s.is_late %} <span class="tag tag-late">Late</span>{% endif %}{% endif %}</td>
         <td class="small">{{ s.decided_at|datetime }}</td>
       </tr>
     {% endfor %}
@@ -64,7 +64,7 @@
 {% set p = shift_month(year, month, -1) %}{% set n = shift_month(year, month, 1) %}
 <section class="card" id="team-status">
   <div class="row-between">
-    <h2>Team sheets, {{ month_label(year, month) }}</h2>
+    <h2>Team Sheets, {{ month_label(year, month) }}</h2>
     <div class="month-nav">
       <a class="btn btn-ghost btn-icon" href="/approvals?year={{ p[0] }}&month={{ p[1] }}#team-status" aria-label="Previous month">&larr;</a>
       <a class="btn btn-ghost btn-icon" href="/approvals?year={{ n[0] }}&month={{ n[1] }}#team-status" aria-label="Next month">&rarr;</a>
@@ -89,15 +89,15 @@
   </table>
   </div>
   {% if late %}
-  <h3>Late claims</h3>
+  <h3>Late Claims</h3>
   <div class="table-wrap">
   <table class="table">
-    <thead><tr><th scope="col">Employee</th><th scope="col">Type</th><th scope="col">Work month</th><th scope="col">Status</th><th scope="col">Payroll period</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <thead><tr><th scope="col">Employee</th><th scope="col">Type</th><th scope="col">Work Month</th><th scope="col">Status</th><th scope="col">Payroll Period</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
     <tbody>
     {% for l in late %}
       <tr>
         <td><strong>{{ l.user.full_name }}</strong></td>
-        <td>{{ "On-call" if l.sheet.kind == "oncall" else "Overtime" }}{% if l.sheet.seq > 1 %} <span class="tag">suppl. #{{ l.sheet.seq }}</span>{% endif %}</td>
+        <td>{{ "On-call" if l.sheet.kind == "oncall" else "Overtime" }}{% if l.sheet.seq > 1 %} <span class="tag">Suppl. #{{ l.sheet.seq }}</span>{% endif %}</td>
         <td>{{ month_label(l.sheet.year, l.sheet.month) }}</td>
         <td>{{ status_badge(l.sheet) }}</td>
         <td>{% if l.sheet.payroll_year %}{{ month_label(l.sheet.payroll_year, l.sheet.payroll_month) }}{% else %}<span class="muted">once approved</span>{% endif %}</td>

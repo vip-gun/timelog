@@ -21,7 +21,7 @@ from .db import Base
 # Day types (see CLAUDE.md §1.1): holiday wins over weekend.
 WEEKDAY, SATURDAY, SUNDAY, HOLIDAY = "W", "SAT", "SUN", "H"
 DAY_TYPES = (WEEKDAY, SATURDAY, SUNDAY, HOLIDAY)
-DAY_TYPE_LABELS = {WEEKDAY: "Weekday", SATURDAY: "Saturday", SUNDAY: "Sunday", HOLIDAY: "Legal holiday"}
+DAY_TYPE_LABELS = {WEEKDAY: "Weekday", SATURDAY: "Saturday", SUNDAY: "Sunday", HOLIDAY: "Legal Holiday"}
 
 KIND_ONCALL, KIND_OVERTIME = "oncall", "overtime"
 
@@ -326,7 +326,9 @@ SETTING_SN_BIZ_START = "servicenow_biz_start"  # business day of the ServiceNow 
 SETTING_SN_BIZ_END = "servicenow_biz_end"
 SETTING_MAINTENANCE_ENABLED = "maintenance_enabled"  # banner + read-only for everyone but administrators
 SETTING_MAINTENANCE_MESSAGE = "maintenance_message"  # optional text added to the banner
-SETTING_DEFAULTS = {SETTING_SN_BIZ_START: "9", SETTING_SN_BIZ_END: "18", SETTING_ONCALL_HANDOVER: "18:00", SETTING_SHOW_AMOUNTS: "1", SETTING_TIL_ENABLED: "1", SETTING_SIGNATURE_REQUIRED: "0"}
+SETTING_UI_FONT = "ui_font"  # interface font: system (default) or one of the bundled fonts
+FONTS = {"system": "System Default", "inter": "Inter", "source-sans": "Source Sans 3", "open-sans": "Open Sans"}
+SETTING_DEFAULTS = {SETTING_UI_FONT: "system", SETTING_SN_BIZ_START: "9", SETTING_SN_BIZ_END: "18", SETTING_ONCALL_HANDOVER: "18:00", SETTING_SHOW_AMOUNTS: "1", SETTING_TIL_ENABLED: "1", SETTING_SIGNATURE_REQUIRED: "0"}
 
 
 class PayrollRun(Base):
