@@ -119,7 +119,7 @@ A weekend day that is also a holiday counts in HL121 only (never HL130).
   when switching view; Interventions and Vulnerability add *Trend by* (months/quarters/years; a selected quarter or month limits
   the trend to it, and "years" then compares that same period).
   `/team`, `/analysis`, `/ooh` redirect (301). No Overview tab: the team sheet status and late claims are at the bottom of **Approvals**.
-  - **Statistics**: tiles *Weekends Worked*, *Overtime - Total Interventions*, *Overtime - Total Hours Spent*; below, full width,
+  - **Statistics**: tiles *Individual Weekends Worked*, *Overtime - Total Interventions*, *Overtime - Total Hours Spent*; below, full width,
     **On-call** first (*On-call - Total Count*, runs of consecutive booked days, counted in the period of the first day) then
     **Overtime** (the two overtime figures). *Total Interventions* adds up the two calculations in one chart: an overtime session
     (one entry, halves split at midnight count once) for officers, one ServiceNow change out of hours for Experts, managers and
@@ -130,11 +130,12 @@ A weekend day that is also a holiday counts in HL121 only (never HL130).
     separately), *Vulnerability Management* (only what mentions a
     vulnerability, no comparison with other interventions: tiles, trend against the year earlier, business hours vs out of hours,
     per team and person with a ring, change tickets with a "When" column; CSV with the same column and formula-injection escaping). Growth is red, drop green, always with arrow
-    and sign; a running period is cut at today and compared with the same days a year earlier.
+    and sign; a running period is cut at today and compared with the same days a year earlier. **Legends, bar notes and table headings name the two periods** ("2026 Year To Date" / "2025 Year To Date", "Q1 2026" / "Q1 2025"), never "same period a year earlier".
   - **Charts** (`reporting_charts.py`): drawn at real pixel size (only shrink), so text size is the same everywhere; numbers,
     shares and changes are written in the chart; value axes follow the data (about 5 whole-number steps). Colours `c1`-`c8` (`c1` is burgundy, also the weekend calendar ramp) +
     neutral `c0` in `style.css` (checked for colour-blind separation, light and dark); a team keeps its colour whatever the
     filter. Tables are folded under the charts.
+  - **Checks are left out**: an overtime entry, a ServiceNow change or an on-call intervention whose whole description / comment is just "check" or "checks" (case and punctuation ignored, `reporting.is_check`) is not counted anywhere in Reporting. A longer text that mentions a check still counts. On-call bookings stay (only the intervention is dropped). Payroll, approvals and exports are untouched.
   - **In business hours** = a ServiceNow change with no time outside business hours (anyone); not an intervention, counted only
     in Vulnerability Management (as "in business hours"), and left out when the person also logged overtime with that change number.
   - **Intervention** = for Experts, managers (direct reports) and Management accounts one ServiceNow change per person with
@@ -349,7 +350,7 @@ approved ──reopen (admin only, audited, latest sheet of the month only)─�
 - Motion is short and linear (≤ 0.2 s fade-in of rows/cards, toasts slide 16 px, brief colour flash when an amount changes, 0.4 s count-up), all disabled by `prefers-reduced-motion`.
 - **The header must stay perfectly static** (user requirement): no entrance animation, **no View Transitions**, fixed height (60 px, nav never wraps), `scrollbar-gutter: stable` + `overflow-y: scroll`. Navigation is plain page loads. Static assets are cache-busted with `?v={{ build.asset_tag }}`. Below 1700 px the header hides the user name and the tagline and tightens the tabs so the nav fits; the payroll deadline box hides ≤ 1440 px. The Admin button stays dark red (`--burgundy`); the User Guide tab is an outlined pill.
 - **House rule: capitalise the first letter of every word** of every header, title, tab, menu entry, button, legend, chart label,
-  table heading and form label ("Distribution Over Working Period", "Same Period A Year Earlier", "On-call - Total Count"), small words
+  table heading and form label ("Distribution Over Working Period", "2025 Year To Date", "On-call - Total Count"), small words
   included; words inside a hyphenated compound keep their spelling ("On-call"). Sentences (descriptions, messages, empty states)
   stay normal. Use the `titlecase` Jinja filter for computed labels. The Reporting pages are checked by
   `test_reporting_headers_and_labels_start_with_a_capital`; other pages are brought in line when they are touched.
@@ -477,7 +478,7 @@ The JS (`static/app.js`) has no automated tests; static assets are excluded from
   root (`stack.sh up` first if the stack is down); each tool also has its own `scan.sh` there.
 - In this repo: `sonar-project.properties` (project key `timelog`) and `scripts/coverage.sh` (pytest + coverage → `app/coverage.xml`
   with repo-relative paths), which `scan.sh` runs first. `.scannerwork/` and `app/coverage.xml` are git-ignored.
-- Current result (2.1.0, via `../security-stack/stack.sh scan . timelog`): **0 issues, 0 hotspots**, quality gate passed.
+- Current result (2.2.3, via `../security-stack/stack.sh scan . timelog`): **0 issues, 0 hotspots**, quality gate passed.
 - Template rules that keep the scan clean: every input has an `id` + `<label for>` (use `.sr-only` when the label is not displayed),
   `<th scope="col|row">`, totals rows use `<td>` (not `<th>`), no Jinja `{% if %}` blocks inside an HTML start tag (render the
   attribute unconditionally), JSON in attributes via `|tojson` inside **single quotes**, no `autofocus`.
@@ -486,7 +487,7 @@ The JS (`static/app.js`) has no automated tests; static assets are excluded from
 - Local OWASP Dependency-Track in `../security-stack/dependency-track/` (UI :8081, API :8082, credentials in its `.local.env`).
   Run `../security-stack/dependency-track/scan.sh .` from the repo root: SBOM of `app/requirements.txt` (resolved, incl. transitive), upload,
   findings (OSV/PyPI mirror enabled). Details in that folder's README.
-- Current result (2.1.0): **0 findings**. Re-scan after every dependency change.
+- Current result (2.2.5): **0 findings**. Re-scan after every dependency change.
 
 ### 8.4 Offline deployment package
 - **Image hygiene**: both built images apply the OS security updates (`apt-get upgrade` / `apk upgrade`), the app image has no
@@ -530,6 +531,8 @@ The JS (`static/app.js`) has no automated tests; static assets are excluded from
 
 ## 9. Current state
 
+- 2.2.5: chart legends and table headings name the periods ("2026 Year To Date" / "2025 Year To Date"), Statistics tile "Individual Weekends Worked".
+- 2.2.4: Reporting leaves out entries labelled just "check(s)".
 - 2.2.3: app-wide Title Case labels (house rule, crawler test), Statistics merges expert interventions into Total Interventions, renamed Reporting panels, Admin › Settings › Font (bundled fonts).
 - 2.2.2: Weekends Worked calendar and monthly chart, burgundy replaces teal, Vulnerability Management shows vulnerability-related
   items only.
@@ -538,14 +541,14 @@ The JS (`static/app.js`) has no automated tests; static assets are excluded from
   hours).
 - 2.1.1 fixed two imports found on real files: ServiceNow workbooks declaring a wrong sheet size (the reader calls
   `reset_dimensions()`), and hand-kept overtime workbooks (Import History: month/year from A2, blank Paid/TIL = Paid).
-- Version **2.2.3** (2.0.2 plus: maintenance mode; Statistics and Analysis replaced by Reporting + Admin › ServiceNow data). 180 pytest
+- Version **2.2.5** (2.0.2 plus: maintenance mode; Statistics and Analysis replaced by Reporting + Admin › ServiceNow data). 184 pytest
   tests pass on SQLite; the backup and restore tests were last run on PostgreSQL 16 on 1.18.5. README screenshots of Reporting are
   still to be taken.
-- Security checks on 2.2.2 (2026-12-11): Dependency-Track **0 findings**; Grype (project directory) **0 findings**; images (Grype):
+- Security checks on 2.2.5 (2026-12-12; SonarQube last run on 2.2.3): Dependency-Track **0 findings**; Grype (project directory) **0 findings**; images (Grype):
   **no critical/high with an available fix** (app: 58 high without a Debian fix; postgres: 9 high without a fix; proxy: 3 medium).
   SonarQube: **0 open issues, quality gate passed**; `docker:S6471` on `proxy/Dockerfile` (nginx master runs as root, as with the
   stock image used before; workers run as `nginx`) was **accepted for now** on 2026-12-11: to revisit (§10).
-- Latest offline package: `dist/timelog-2.2.2-offline-rhel9-amd64.zip` (+ `.sha256`, **without** the Docker RPMs:
+- Latest offline package: `dist/timelog-2.2.5-offline-rhel9-amd64.zip` (+ `.sha256`, **without** the Docker RPMs:
   `INCLUDE_DOCKER_RPMS=0`). Upgrade in place with `install.sh --upgrade` (data and `.env` kept; new tables and columns are added at
   start). Older packages in `dist/` are obsolete.
 - The local Docker instance (dev stack, review only) holds `admin`, `tuser` and possibly the demo users; demo data for screenshots

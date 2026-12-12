@@ -212,3 +212,46 @@ def test_reporting_headers_and_labels_start_with_a_capital(browser, db, users):
                 if word[:1].isalpha() and word[0].islower():
                     bad.add(f"{word!r} in {text.strip()!r}")
     assert not bad, sorted(bad)
+
+
+def test_clean_oncall_weekend_is_not_a_weekend_worked():
+    sat, sun = dt.date(2026, 3, 7), dt.date(2026, 3, 8)
+    f = rep.Facts()
+    quiet = rep.Item(1, sat, weekend_days=(sat,))
+    called = rep.Item(2, sun, weekend_days=(sun,))
+    f.oncall_days += [quiet, rep.Item(1, sun, weekend_days=(sun,)), called]
+    f.oncall_called.append(called)                      # only person 2 had an intervention
+    period = rep.Period(dt.date(2026, 1, 1), dt.date(2026, 12, 31), "2026")
+    assert rep.weekends(rep.worked(f), period) == {2: 1}
+    assert rep.weekends(f.oncall_days, period) == {1: 1, 2: 1}     # the on-call list alone would have counted person 1
+
+
+def test_is_check_matches_only_a_bare_check_label():
+    for text in ("check", "Checks", " CHECKS. ", "check-"):
+        assert rep.is_check(text)
+    for text in ("", "Health checks after the incident", "checkout", "recheck", "Check the batch job"):
+        assert not rep.is_check(text)
+
+
+def test_entries_labelled_check_are_left_out_of_reporting(db, users):
+    ot = _sheet(users["alice"], "overtime")
+    ot.overtime_entries += [_ot(dt.date(2026, 3, 7), 600, 660, "", "Checks"), _ot(dt.date(2026, 3, 10), 1200, 1260, "", "patching")]
+    oc = _sheet(users["bob"], "oncall")
+    oc.oncall_days += [OnCallDay(date=dt.date(2026, 3, 14), intervention=True, comment="check", day_type="Sat", rate=Decimal(70), amount=Decimal(140)),
+                       OnCallDay(date=dt.date(2026, 3, 15), intervention=True, comment="restart", day_type="Sun", rate=Decimal(70), amount=Decimal(140))]
+    db.add_all([ot, oc])
+    db.commit()
+    f = rep.load(db, users["manager"])
+    assert [i.title for i in f.overtime] == ["patching"]                    # the Saturday "Checks" entry is not counted
+    assert [i.title for i in f.oncall_called] == ["restart"]
+    assert len(f.oncall_days) == 2                                          # the bookings themselves stay
+
+
+def test_year_comparison_is_labelled_with_the_periods(browser, db, users):
+    _seed(db, users)
+    for url in ("/reporting/statistics?year=2026&part=q1", "/reporting/trends?tab=interventions&year=2026&part=q1",
+                "/reporting/trends?tab=weekends&year=2026&part=q1"):
+        page = browser("manager").get(url).text
+        assert "Q1 2025" in page and "Q1 2026" in page
+        assert "Same Period A Year Earlier" not in page and "A Year Earlier" not in page
+

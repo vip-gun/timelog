@@ -59,10 +59,10 @@
 </svg>
 {%- endmacro %}
 
-{% macro trend_table(rows, unit) -%}
+{% macro trend_table(rows, unit, earlier) -%}
 <details class="details-toggle"><summary>Table</summary>
 <div class="table-wrap"><table class="table">
-  <thead><tr><th scope="col">Period</th><th scope="col" class="r">{{ unit }}</th><th scope="col" class="r">Vs Previous</th><th scope="col" class="r">A Year Earlier</th><th scope="col" class="r">Year On Year</th></tr></thead>
+  <thead><tr><th scope="col">Period</th><th scope="col" class="r">{{ unit }}</th><th scope="col" class="r">Vs Previous</th><th scope="col" class="r">{{ earlier }}</th><th scope="col" class="r">Year On Year</th></tr></thead>
   <tbody>
   {% for r in rows %}
     <tr><th scope="row">{{ r.label }}{% if r.in_progress %} <span class="tag">In Progress</span>{% endif %}</th>

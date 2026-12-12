@@ -201,6 +201,7 @@ docker compose restart proxy</code></pre>
     <li><strong>Duplicates are safe</strong>: repeated rows count once; a change number is taken from the latest import that has it, so a rescheduled change is not counted twice. A file that adds nothing is not stored.</li>
     <li>People are matched to users by name; unmatched names are listed on the page and left out.</li>
     <li>The business hours set on that page apply to all stored data.</li>
+    <li>Changes, overtime entries and on-call interventions whose whole description is just "check" or "checks" are left out of Reporting (never of payroll).</li>
   </ul>
 </section>
 

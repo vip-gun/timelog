@@ -38,6 +38,11 @@ VULNERABILITY = re.compile(r"vulnerabilit(?:y|ies)|\bcves?(?![a-z])", re.IGNOREC
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
+def is_check(text: str) -> bool:
+    """True for an entry whose whole description is just "check" or "checks" (routine checks, not interventions)."""
+    return re.sub(r"[^a-z]+", " ", (text or "").lower()).strip() in ("check", "checks")
+
+
 def is_vulnerability(*texts: str) -> bool:
     return any(VULNERABILITY.search(t or "") for t in texts)
 
@@ -119,7 +124,7 @@ def _load_oncall(db: Session, f: Facts, statuses) -> None:
         item = Item(uid, d.date, d.incident_ref, d.comment, is_vulnerability(d.comment, d.incident_ref),
                     weekend_days=_weekend([d.date]))
         f.oncall_days.append(item)
-        if d.intervention:
+        if d.intervention and not is_check(d.comment):
             f.oncall_called.append(item)
         if previous != (uid, d.date - dt.timedelta(days=1)):
             f.oncall_sessions.append(item)
@@ -133,6 +138,9 @@ def _load_overtime(db: Session, f: Facts, statuses) -> None:
     vulnerable = {c.number.strip().upper() for c in f.changes + f.in_hours if c.vuln and c.number.strip()}
     open_end = None          # (uid, date, ref, description) of an entry running to midnight
     for e, uid in rows:
+        if is_check(e.description):
+            open_end = None
+            continue
         vuln = is_vulnerability(e.description, e.incident_ref) or e.incident_ref.strip().upper() in vulnerable
         key = (uid, e.incident_ref, e.description)
         if e.start_minute == 0 and open_end == (e.date - dt.timedelta(days=1), key):
@@ -191,7 +199,7 @@ def _load_changes(db: Session, f: Facts) -> None:
 
     for r, number in current_rows(rows, who):
         uid = who(r.person)
-        if uid not in f.people:
+        if uid not in f.people or is_check(r.description):
             continue
         outside = ooh.out_of_hours(r.start, r.end, holidays, start_h, end_h)
         # one change = one intervention per person, however many rows or datasets carry it

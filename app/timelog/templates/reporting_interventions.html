@@ -6,7 +6,7 @@
   <h2>Interventions - Overtime</h2>
   {{ legend(year_series) }}
   {{ columns_svg(chart, "Overtime interventions per period") }}
-  {{ trend_table(rows, "Interventions") }}
+  {{ trend_table(rows, "Interventions", prev.label) }}
 </section>
 <section class="card">
   <h2>Interventions - Distribution Per Role</h2>
@@ -21,6 +21,6 @@
   <p class="muted small">Officers.</p>
   {{ legend(year_series) }}
   {{ columns_svg(hours_chart, "Officers' overtime hours per period") }}
-  {{ trend_table(hours, "Hours") }}
+  {{ trend_table(hours, "Hours", prev.label) }}
 </section>
 {% endblock %}

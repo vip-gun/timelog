@@ -68,19 +68,19 @@ def statistics(request: Request, team: str = "", status: str = "all", year: Opti
     colours = ctx["colours"]
     for b in blocks:
         unit = b["unit"]
-        b["team_chart"] = _bars([(n, a, z, colours.get(n, "c0")) for n, a, z in b["teams"]], cur, charts.WIDE)
-        b["person_chart"] = _bars([(n, a, z, colours.get(t, "c0")) for (n, a, z), t in zip(b["people"], b["person_teams"])], cur, charts.WIDE)
+        b["team_chart"] = _bars([(n, a, z, colours.get(n, "c0")) for n, a, z in b["teams"]], cur, prev, charts.WIDE)
+        b["person_chart"] = _bars([(n, a, z, colours.get(t, "c0")) for (n, a, z), t in zip(b["people"], b["person_teams"])], cur, prev, charts.WIDE)
         b["donut"] = charts.donut([(n, a, colours.get(n, "c0")) for n, a, _z in b["teams"]], unit, charts.SIDE)
     work = rep.worked(facts)
-    weekends = {"title": "Weekends Worked", "unit": "", "total": sum(rep.weekends(work, cur).values()),
+    weekends = {"title": "Individual Weekends Worked", "unit": "", "total": sum(rep.weekends(work, cur).values()),
                 "before": sum(rep.weekends(work, prev).values())}
     tiles = [weekends] + [b for b in blocks if b["column"] == "overtime"]
     return render(request, "reporting_statistics.html", {**ctx, "view": "statistics", "blocks": blocks, "tiles": tiles})
 
 
-def _bars(rows: list, cur, width: int = charts.FULL) -> dict:
+def _bars(rows: list, cur, prev, width: int = charts.FULL) -> dict:
     """rows = [(name, now, year earlier, colour)]."""
-    return charts.hbars([(n, a, z, css, rep.change(a, z)) for n, a, z, css in rows], cur.label, width)
+    return charts.hbars([(n, a, z, css, rep.change(a, z)) for n, a, z, css in rows], cur.label, width, prev.label)
 
 
 @router.get("/reporting/trends")
@@ -95,12 +95,13 @@ def trends(request: Request, tab: str = "interventions", gran: str = "month", te
     return render(request, f"reporting_{tab}.html", ctx)
 
 
-def _year_series() -> list:
-    return [(NOW, "Period"), (EARLIER, "Same Period A Year Earlier")]
+def _year_series(ctx: dict) -> list:
+    """Legend of the year-on-year charts: the selected period and the one a year earlier ("2026 Year To Date", "2025 Year To Date")."""
+    return [(NOW, ctx["cur"].label), (EARLIER, ctx["prev"].label)]
 
 
-def _with_year_earlier(rows, unit: str) -> dict:
-    return charts.columns([r["label"] for r in rows], _year_series(),
+def _with_year_earlier(ctx: dict, rows, unit: str) -> dict:
+    return charts.columns([r["label"] for r in rows], _year_series(ctx),
                           [(r["value"], r["year_earlier"] or 0) for r in rows], changes=[r["yoy"] for r in rows], ylabel=unit)
 
 
@@ -121,8 +122,8 @@ def _interventions(ctx: dict, spans) -> dict:
     share = charts.donut([(name, sum(v[n] for v in per_period), css) for n, (css, name) in
                           enumerate([("c2", "Experts, Managers"), ("c1", "Officers")])], width=charts.SIDE)
     return {"rows": rows, "hours": hours, "mix": mix, "share": share, "mix_series": [EXPERTS, OFFICERS],
-            "year_series": _year_series(), "chart": _with_year_earlier(rows, "Interventions"),
-            "hours_chart": _with_year_earlier(hours, "Hours")}
+            "year_series": _year_series(ctx), "chart": _with_year_earlier(ctx, rows, "Interventions"),
+            "hours_chart": _with_year_earlier(ctx, hours, "Hours")}
 
 
 def _weekends(ctx: dict, spans) -> dict:
@@ -141,7 +142,7 @@ def _weekends(ctx: dict, spans) -> dict:
                         "years": [y.get(k, 0) for y in by_year]} for k in keys),
                       key=lambda r: (-r["now"], -r["before"], r["name"].lower()))
         groups.append({"title": title, "who": who, "rows": rows,
-                       "chart": _bars([(r["name"], r["now"], r["before"], r["css"]) for r in rows], cur) if rows else None})
+                       "chart": _bars([(r["name"], r["now"], r["before"], r["css"]) for r in rows], cur, prev) if rows else None})
     return {"groups": groups, "history": [p.label for p in history], **_monthly_weekends(ctx, work), **_weekend_overview(ctx, work)}
 
 
@@ -163,9 +164,9 @@ def _monthly_weekends(ctx: dict, work: list) -> dict:
     """Weekends worked in each month of the selected period, against the same month a year earlier."""
     spans = rep.months(ctx["year"], ctx["part"], ctx["today_date"])
     values = [(sum(rep.weekends(work, m).values()), sum(rep.weekends(work, before).values())) for m, before in spans]
-    chart = charts.columns([m.label for m, _ in spans], _year_series(), values,
+    chart = charts.columns([m.label for m, _ in spans], _year_series(ctx), values,
                            changes=[rep.change(a, b) for a, b in values], ylabel="Weekends")
-    return {"month_chart": chart, "year_series": _year_series()}
+    return {"month_chart": chart, "year_series": _year_series(ctx)}
 
 
 def _vulnerability(ctx: dict, spans) -> dict:
@@ -189,13 +190,13 @@ def _vulnerability(ctx: dict, spans) -> dict:
     people = ranked(lambda i: f.people[i.uid].full_name)
     team_of = {u.full_name: f.team(u.id) for u in f.people.values()}
     listed = _listed(ctx)
-    return {"rows": rows, "chart": _with_year_earlier(rows, "Vulnerabilities"), "year_series": _year_series(),
+    return {"rows": rows, "chart": _with_year_earlier(ctx, rows, "Vulnerabilities"), "year_series": _year_series(ctx),
             "mix": mix, "when": WHEN, "count": count_in + count_out, "before": _count(everything, prev),
             "count_out": count_out, "count_in": count_in,
             "share": charts.donut([("Business Hours", count_in, "c4"), ("Out Of Hours", count_out, "c6")], width=charts.SIDE),
             "teams": teams, "people": people,
-            "team_chart": _bars([(n, a, z, colours.get(n, "c0")) for n, a, z in teams], cur, charts.WIDE) if teams else None,
-            "person_chart": _bars([(n, a, z, colours.get(team_of.get(n, ""), "c0")) for n, a, z in people], cur,
+            "team_chart": _bars([(n, a, z, colours.get(n, "c0")) for n, a, z in teams], cur, prev, charts.WIDE) if teams else None,
+            "person_chart": _bars([(n, a, z, colours.get(team_of.get(n, ""), "c0")) for n, a, z in people], cur, prev,
                                   charts.WIDE) if people else None,
             "team_share": charts.donut([(n, a, colours.get(n, "c0")) for n, a, _z in teams], width=charts.SIDE),
             "items": listed[:MAX_ITEMS_SHOWN], "item_count": len(listed)}

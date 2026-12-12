@@ -12,6 +12,7 @@ SLOTS = 8
 HALF, FULL, WIDE, SIDE = 465, 950, 640, 300        # widths in px, matching the page layout (side menu + content)
 
 
+
 def team_colours(teams: Sequence[str]) -> Dict[str, str]:
     """A fixed colour per team, whatever the filters show. Teams beyond the palette are neutral (they keep their label)."""
     return {t: f"c{i + 1}" if i < SLOTS else "c0" for i, t in enumerate(teams)}
@@ -38,7 +39,7 @@ def _delta(c) -> Optional[dict]:
     return {"css": c.direction, "text": arrow + c.text}
 
 
-def hbars(rows: Sequence[tuple], label: str, width: int = HALF) -> dict:
+def hbars(rows: Sequence[tuple], label: str, width: int = HALF, before_label: str = "A Year Earlier") -> dict:
     """rows = [(name, current, year earlier, css, Change)]: one bar per name, a thin neutral one for the year earlier."""
     label_w, tail = 144, 108
     area = width - label_w - tail
@@ -53,7 +54,7 @@ def hbars(rows: Sequence[tuple], label: str, width: int = HALF) -> dict:
             "bar": {"w": round(max(w, 2), 1) if now else 0, "css": css, "title": f"{name} · {label}: {fmt(now)}"},
             "value": {"x": round(label_w + (w - 7 if inside else w + (6 if now else 0)), 1), "text": fmt(now),
                       "inside": inside},
-            "before": {"w": round(max(wb, 2), 1) if before else 0, "text": f"A Year Earlier: {fmt(before)}",
+            "before": {"w": round(max(wb, 2), 1) if before else 0, "text": f"{before_label}: {fmt(before)}",
                        "x": round(label_w + wb + (5 if before else 0), 1)},
         })
     return {"w": width, "h": len(rows) * 40 + 4, "label_w": label_w, "rows": out}

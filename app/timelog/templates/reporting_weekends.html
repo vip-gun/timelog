@@ -27,7 +27,7 @@
   <details class="details-toggle"><summary>Table</summary>
     {% for g in groups %}
     <div class="table-wrap"><table class="table">
-      <thead><tr><th scope="col">{{ g.who }}</th><th scope="col" class="r">Worked</th><th scope="col" class="r">A Year Earlier</th><th scope="col" class="r">Change</th><th scope="col" class="r">On Call</th>{% for y in history %}<th scope="col" class="r">{{ y }}</th>{% endfor %}</tr></thead>
+      <thead><tr><th scope="col">{{ g.who }}</th><th scope="col" class="r">Worked</th><th scope="col" class="r">{{ prev.label }}</th><th scope="col" class="r">Change</th><th scope="col" class="r">On Call</th>{% for y in history %}<th scope="col" class="r">{{ y }}</th>{% endfor %}</tr></thead>
       <tbody>{% for r in g.rows %}<tr><th scope="row">{{ r.name }}</th><td class="r"><strong>{{ r.now }}</strong></td><td class="r">{{ r.before }}</td><td class="r">{{ delta(change(r.now, r.before)) }}</td><td class="r">{{ r.on_call }}</td>{% for v in r.years %}<td class="r">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
     </table></div>
     {% endfor %}
